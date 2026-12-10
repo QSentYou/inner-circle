@@ -9,6 +9,7 @@
     { id: 'dropzone', name: 'Drop Zone', ds: 'Orbital drop, hostile planet', acc: '#ffd23f', fx: 'embers' },
     { id: 'arcade', name: "Arcade '85", ds: 'Gen X mall arcade night', acc: '#ff6fb5', fx: 'neon' },
     { id: 'y2k', name: 'Dial-Up Dream', ds: 'Millennial Y2K chrome sky', acc: '#86ecff', fx: 'bubbles' },
+    { id: 'wildroutes', name: 'Wild Routes', ds: 'Grassy routes and small towns', acc: '#7fe08a', fx: 'pollen' },
     { id: 'drivein', name: 'Drive-In', ds: 'Dusk at the picture show', acc: '#ffb75e', fx: 'fireflies' }
   ];
   const THEORIES = ['BIRDS ARE BATTERY POWERED?', 'THE MOON LANDING WAS CATERED', 'WHO REALLY INVENTED THE SPORK', 'AREA 51 HAS A GIFT SHOP', 'FILE 17 // REDACTED', 'THE PIGEONS ARE WATCHING', 'SIGNAL INTERCEPTED // DECRYPTING', 'FALSE FLAG DETECTED // STAND DOWN', 'TRUST NO ONE. EXCEPT THE CREW.', 'HACK ATTEMPT BLOCKED // ORIGIN: UNKNOWN', 'THE TRUTH IS IN THE GROUP CHAT'];
@@ -54,6 +55,7 @@
         case 'embers': { p.y -= 1.2 * p.z * dt; p.x += Math.sin(p.a) * 0.6; if (p.y < -10) { p.y = H + 10; p.x = R(0, W); } cx.fillStyle = 'rgba(255,' + (120 + 100 * p.c | 0) + ',40,' + (0.35 + 0.5 * p.z) + ')'; cx.beginPath(); cx.arc(p.x, p.y, p.s * p.z * 1.3, 0, 6.28); cx.fill(); break; }
         case 'neon': { p.x += Math.cos(p.a * .5) * .4; p.y += Math.sin(p.a * .4) * .4; const g = .3 + .3 * Math.sin(p.a * 2); cx.fillStyle = p.c > .5 ? 'rgba(255,111,181,' + g + ')' : 'rgba(80,240,230,' + g + ')'; cx.beginPath(); cx.arc(p.x, p.y, p.s * 1.4, 0, 6.28); cx.fill(); break; }
         case 'bubbles': { p.y -= 0.5 * p.z * dt; p.x += Math.sin(p.a * .5) * .3; if (p.y < -30) { p.y = H + 30; p.x = R(0, W); } const r = 4 + 14 * p.z * p.s / 2; cx.strokeStyle = 'rgba(200,250,255,.35)'; cx.lineWidth = 1; cx.beginPath(); cx.arc(p.x, p.y, r, 0, 6.28); cx.stroke(); cx.fillStyle = 'rgba(255,255,255,.25)'; cx.beginPath(); cx.arc(p.x - r * .35, p.y - r * .35, r * .2, 0, 6.28); cx.fill(); break; }
+        case 'pollen': { p.x += 0.4 * p.z * dt + Math.cos(p.a * .7) * .5; p.y -= 0.15 * p.z * dt + Math.sin(p.a * .5) * .4; if (p.x > W + 10) { p.x = -10; p.y = R(0, H); } if (p.y < -10) p.y = H + 10; const gg = 0.35 + 0.45 * Math.sin(p.a * 1.3); cx.fillStyle = p.c > .66 ? 'rgba(255,245,200,' + gg + ')' : p.c > .33 ? 'rgba(255,190,220,' + gg + ')' : 'rgba(255,255,255,' + gg * .8 + ')'; cx.beginPath(); cx.arc(p.x, p.y, p.s * p.z * 1.2, 0, 6.28); cx.fill(); break; }
         case 'fireflies': { p.x += Math.cos(p.a * p.v) * .5; p.y += Math.sin(p.a * .7) * .3; const g = Math.max(0, Math.sin(p.a * p.v * 1.5)); cx.fillStyle = 'rgba(255,220,120,' + g * .9 + ')'; cx.shadowColor = '#ffd27a'; cx.shadowBlur = 8; cx.beginPath(); cx.arc(p.x, p.y, 1.6, 0, 6.28); cx.fill(); cx.shadowBlur = 0; break; }
       }
     }
@@ -91,7 +93,7 @@
         const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 4 * pulse); gr.addColorStop(0, m.accent); gr.addColorStop(.25, m.accent + '88'); gr.addColorStop(1, 'transparent');
         g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r * 4 * pulse, 0, 6.28); g.fill();
         g.fillStyle = '#fff'; g.beginPath(); g.arc(p.x, p.y, r * .55, 0, 6.28); g.fill();
-        g.font = '600 13px system-ui,sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(0,0,0,.7)'; const tw = g.measureText(m.name).width; g.fillRect(p.x - tw / 2 - 5, p.y + r + 6, tw + 10, 19); g.fillStyle = '#fff'; g.fillText(m.name, p.x, p.y + r + 20);
+        if (p.x < -60 || p.x > w + 60 || p.y < -60 || p.y > h + 60) continue; g.font = '600 13px system-ui,sans-serif'; g.textAlign = 'center'; const tw = g.measureText(m.name).width, bw = tw + 10; const lx = Math.min(Math.max(p.x, bw / 2 + 4), w - bw / 2 - 4); let ly = p.y + r + 6; if (ly + 19 > h - 2) ly = p.y - r - 25; ly = Math.min(Math.max(ly, 2), h - 21); g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(lx - bw / 2, ly, bw, 19); g.fillStyle = '#fff'; g.fillText(m.name, lx, ly + 14);
       }
       requestAnimationFrame(draw);
     }

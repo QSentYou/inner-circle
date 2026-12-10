@@ -25,7 +25,7 @@
       i++; ui.toast('Processing photo ' + i + ' of ' + files.length + '…', 900);
       try {
         const full = await compress(f, 2048, 0.82), th = await compress(f, 480, 0.72);
-        const p = { id: 'p-' + IC.uid(), album, blob: await IC.data.putBlob(full.blob), thumb: await IC.data.putBlob(th.blob), w: full.w, h: full.h, caption: '', by, at: Date.now() + i, tags: [], reactions: {}, comments: [], fav: [] };
+        const p = { _file: f, id: 'p-' + IC.uid(), album, blob: await IC.data.putBlob(full.blob), thumb: await IC.data.putBlob(th.blob), w: full.w, h: full.h, caption: '', by, at: Date.now() + i, tags: [], reactions: {}, comments: [], fav: [] };
         await IC.data.put('photos', p); out.push(p);
       } catch (e) { ui.toast('Could not read ' + f.name); }
     }
@@ -176,6 +176,33 @@
     return { close };
   }
 
+
+  // Place people tags on a draft feed photo (before posting). tags is mutated in place.
+  function tagPlacer(src, tags, onDone) {
+    const ui = IC.ui;
+    let pending = null;
+    ui.modal('<h2>Tag people in this photo</h2><div class="xs mut" style="margin-bottom:8px">Tap the photo where the person is, then pick who it is below.</div><div class="tplace"><img alt="Photo to tag"></div><div id="tp" style="margin-top:10px"></div><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn s" id="td">Done</button></div>', (md, close) => {
+      const box = md.querySelector('.tplace'), im = box.querySelector('img'), tp = md.querySelector('#tp');
+      im.src = src;
+      const drawTags = () => { box.querySelectorAll('.tg').forEach(t => t.remove()); tags.forEach(t => { const m = ui.mem(t.m); const b = document.createElement('span'); b.className = 'tg'; b.style.left = (t.x * 100) + '%'; b.style.top = (t.y * 100) + '%'; b.textContent = '@' + (m ? m.handle : '?'); box.appendChild(b); }); };
+      drawTags();
+      const pick = () => {
+        tp.innerHTML = (pending ? '<div class="xs mut" style="margin-bottom:6px">Who is this?</div><div class="tagpick">' + ui.members.filter(m => m.status === 'approved').map(m => '<button class="chip" data-m="' + m.id + '">@' + ui.esc(m.handle) + '</button>').join('') + '</div>' : '') +
+          (tags.length ? '<div class="xs mut" style="margin:8px 0 4px">Tagged (tap to remove)</div><div class="tagpick">' + tags.map((t, i) => '<button class="chip on" data-r="' + i + '">@' + ui.esc((ui.mem(t.m) || {}).handle || '?') + ' ✕</button>').join('') + '</div>' : '');
+        tp.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { if (pending) { tags.push({ m: b.dataset.m, x: pending.x, y: pending.y }); pending = null; drawTags(); pick(); } });
+        tp.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { tags.splice(+b.dataset.r, 1); drawTags(); pick(); });
+      };
+      pick();
+      let down = null;
+      box.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
+      box.addEventListener('pointerup', e => {
+        if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) { down = null; return; } down = null;
+        const r = im.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        if (x < 0 || x > 1 || y < 0 || y > 1) return; pending = { x, y }; pick();
+      });
+      md.querySelector('#td').onclick = () => { close(); onDone && onDone(); };
+    });
+  }
   window.IC = window.IC || {};
-  IC.photos = { view, viewer, addFiles, photoUrl, compress };
+  IC.photos = { view, viewer, addFiles, photoUrl, compress, tagPlacer };
 })();

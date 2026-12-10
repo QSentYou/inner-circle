@@ -1,7 +1,7 @@
 // The Inner Circle — site config. Edit these values; no code changes needed.
 window.IC_CONFIG = {
   name: "The Inner Circle",
-  version: "0.1.0",
+  version: "0.1.1",
   // "demo" = everything stays in this browser (localStorage + IndexedDB).
   // "supabase" = real multi-user backend (not wired yet; see README).
   backend: "demo",

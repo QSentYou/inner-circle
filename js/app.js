@@ -36,7 +36,11 @@
     },
     footer: () => '<div class="foot"><b>© 2026 FRED. All Rights Reserved.</b><br>Anon. Patriot. Soldier of Christ.</div>',
     av(m, cls) { m = m || { name: '?', accent: '#888' }; return '<span class="av ' + (cls || '') + '" style="background:' + ui.esc(m.accent) + '">' + (m.avatar ? '<img alt="" src="' + ui.esc(m.avatar) + '">' : ui.esc((m.name || '?').slice(0, 1).toUpperCase())) + '</span>'; },
-    toast(msg, ms) { document.querySelectorAll('.toast').forEach(t => t.remove()); const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms || 2400); },
+    toast(msg, ms) { document.querySelectorAll('.toast').forEach(t => t.remove()); const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; const md = document.querySelector('.ov .md'), vwt = document.querySelector('.vw .top');
+      if (md) md.insertBefore(t, md.querySelector('.x').nextSibling);
+      else if (vwt) vwt.insertBefore(t, vwt.firstChild.nextSibling);
+      else { let sl = document.getElementById('statusline'); if (!sl) { sl = document.createElement('div'); sl.id = 'statusline'; document.body.appendChild(sl); } sl.appendChild(t); document.body.classList.add('has-toast'); document.body.style.setProperty('--toast-h', t.offsetHeight + 'px'); }
+      setTimeout(() => { t.remove(); if (!document.querySelector('#statusline .toast')) document.body.classList.remove('has-toast'); }, ms || 2400); },
     modal(html, mount) {
       document.querySelectorAll('.ov').forEach(o => o.remove());
       const ov = document.createElement('div'); ov.className = 'ov';
@@ -122,14 +126,19 @@
   const isYT = u => { const m = String(u).match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/); return m && m[1]; };
   V.feed = async main => {
     const posts = (await D.list('posts')).sort((a, b) => b.at - a.at), photos = await D.list('photos');
-    let draft = { files: [], video: null, link: '', tags: [] };
-    main.innerHTML = '<div class="view"><h1>Feed</h1><div class="card"><textarea id="tx" placeholder="Share something with the circle. Use @handle to mention." aria-label="New post"></textarea><input type="url" id="lk" placeholder="Paste a link (YouTube links play here)" style="display:none;margin-top:8px" aria-label="Link"><div id="tg" class="tagpick" style="display:none;margin-top:8px"></div><div id="att" class="xs mut" style="margin-top:6px"></div>' +
+    let draft = { files: [], urls: [], ptl: [], video: null, link: '', tags: [] };
+    main.innerHTML = '<div class="view"><h1>Feed</h1><div class="card"><textarea id="tx" placeholder="Share something with the circle. Use @handle to mention." aria-label="New post"></textarea><input type="url" id="lk" placeholder="Paste a link (YouTube links play here)" style="display:none;margin-top:8px" aria-label="Link"><div id="tg" class="tagpick" style="display:none;margin-top:8px"></div><div id="att" class="xs mut" style="margin-top:6px"></div><div id="fpv" class="ftags"></div>' +
       '<div class="row wrap" style="margin-top:8px"><button class="btn g s" id="bp">Photos</button><button class="btn g s" id="bv">Video</button><button class="btn g s" id="bl">Link</button><button class="btn g s" id="bt">Tag people</button><span class="sp"></span><button class="btn s" id="post">Post</button></div>' +
       '<input type="file" id="fp" accept="image/*" multiple hidden><input type="file" id="fv" accept="video/*" hidden></div><div id="pl"></div>' + ui.footer() + '</div>';
     const $ = s => main.querySelector(s);
-    const att = () => { $('#att').textContent = [draft.files.length ? draft.files.length + ' photo(s)' : '', draft.video ? 'video: ' + draft.video.name : '', draft.tags.length ? 'with ' + draft.tags.map(t => '@' + ui.mem(t).handle).join(', ') : ''].filter(Boolean).join(' · '); };
+    const att = () => { $('#att').textContent = [draft.files.length ? draft.files.length + ' photo(s)' : '', draft.video ? 'video: ' + draft.video.name : '', draft.tags.length ? 'with ' + draft.tags.map(t => '@' + ui.mem(t).handle).join(', ') : ''].filter(Boolean).join(' · ');
+      const fpv = $('#fpv'); fpv.innerHTML = draft.files.map((f, i) => '<div class="ftag" data-i="' + i + '" role="button" tabindex="0" aria-label="Tag people in photo ' + (i + 1) + '"><img alt=""><button class="x" data-rm="' + i + '" aria-label="Remove photo">✕</button><div class="lbl">' + ((draft.ptl[i] || []).length ? '@ ' + draft.ptl[i].length + ' tagged · edit' : '@ Tag people') + '</div></div>').join('');
+      fpv.querySelectorAll('img').forEach((im, i) => { im.src = draft.urls[i]; });
+      fpv.querySelectorAll('[data-rm]').forEach(x => { x.addEventListener('pointerdown', e => e.stopPropagation()); x.onclick = e => { e.stopPropagation(); const i = +x.dataset.rm; URL.revokeObjectURL(draft.urls[i]); draft.files.splice(i, 1); draft.urls.splice(i, 1); draft.ptl.splice(i, 1); att(); }; });
+      fpv.querySelectorAll('.ftag').forEach(el => el.onclick = () => { const i = +el.dataset.i; draft.ptl[i] = draft.ptl[i] || []; IC.photos.tagPlacer(draft.urls[i], draft.ptl[i], att); });
+    };
     $('#bp').onclick = () => $('#fp').click(); $('#bv').onclick = () => $('#fv').click();
-    $('#fp').onchange = e => { draft.files = [...e.target.files]; att(); };
+    $('#fp').onchange = e => { const fs = [...e.target.files].filter(f => /^image\//.test(f.type)); fs.forEach(f => { draft.files.push(f); draft.urls.push(URL.createObjectURL(f)); draft.ptl.push([]); }); e.target.value = ''; att(); };
     $('#fv').onchange = e => { const f = e.target.files[0]; if (f && f.size > 80e6) { ui.toast('Video is over 80 MB. Try a shorter clip.'); return; } draft.video = f || null; att(); };
     $('#bl').onclick = () => { const l = $('#lk'); l.style.display = l.style.display === 'none' ? '' : 'none'; l.focus(); };
     $('#bt').onclick = () => { const t = $('#tg'); t.style.display = t.style.display === 'none' ? 'flex' : 'none'; t.innerHTML = ui.members.filter(m => m.status === 'approved' && m.id !== ui.me.id).map(m => '<button class="chip' + (draft.tags.includes(m.id) ? ' on' : '') + '" data-m="' + m.id + '">@' + ui.esc(m.handle) + '</button>').join(''); t.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const i = draft.tags.indexOf(b.dataset.m); i >= 0 ? draft.tags.splice(i, 1) : draft.tags.push(b.dataset.m); b.classList.toggle('on'); att(); }); };
@@ -139,7 +148,7 @@
       if (link && !/^https?:\/\//i.test(link)) return ui.toast('Links must start with http:// or https://');
       $('#post').disabled = true;
       const added = draft.files.length ? await IC.photos.addFiles(draft.files, 'a-feed', ui.me.id) : [];
-      added.forEach(p => { p.caption = text.slice(0, 140); p.tags = draft.tags.map((m, i) => ({ m, x: 0.3 + 0.2 * (i % 3), y: 0.45 })); D.put('photos', p); });
+      added.forEach((p, k) => { p.caption = text.slice(0, 140); const i = draft.files.indexOf(p._file); p.tags = ((i >= 0 ? draft.ptl[i] : draft.ptl[k]) || []).map(t => ({ m: t.m, x: t.x, y: t.y })); D.put('photos', p); });
       const video = draft.video ? { blob: await D.putBlob(draft.video), type: draft.video.type } : null;
       await D.put('posts', { id: IC.uid(), by: ui.me.id, at: Date.now(), text, link, photos: added.map(p => p.id), video, tags: draft.tags, reactions: {}, comments: [] });
       ui.toast('Posted'); go('feed');
