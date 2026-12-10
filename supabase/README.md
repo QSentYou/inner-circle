@@ -1,4 +1,4 @@
-# Supabase setup for The Inner Circle (0.3.2)
+# Supabase setup for The Inner Circle (0.3.3)
 
 Project: fvafcrphydbylxoombho (Free plan). Nothing secret lives in this repo.
 
@@ -25,5 +25,10 @@ Project: fvafcrphydbylxoombho (Free plan). Nothing secret lives in this repo.
 1. `migrations/20261210000000_inner_circle_v030.sql`: circles, Game Night, Bramble League saves.
 2. `migrations/20261210010000_inner_circle_v031.sql`: friends of friends (share-list toggle, introductions approved by the middle friend), friend requests, direct messages, circle types. Circle or group membership never bypasses the introduction rule.
 3. `migrations/20261210020000_inner_circle_v032.sql`: friends-of-friends privacy for content (posts, photos, chat, questions, journal entries and storage files only from people you are connected to), cover names (real display name, bio, status, profile photo and social links are returned only by `member_directory()` to connected members, the admin and the member themself; direct select of those columns is revoked), pixel avatars with server-checked unlocks, and per-game player stats written only by the server when a game ends. Avatars and stats are visible only to connected members.
+
+4. migrations/20261210030000_inner_circle_v033.sql: fixes the "permission denied for table members" error (gives the owner of member_directory() and the other definer functions read access, then recreates member_directory() and self-checks). Also adds auto-approval: redeem_invite() approves a new member straight away when an approved admin already exists (otherwise they stay pending, so the first-admin bootstrap still works), and records a row in notify_outbox for the email. Its last statement is a read-only diagnostic that lists function owners.
+5. migrations/20261210040000_inner_circle_v034.sql: Luna GameNight sessions (luna_sessions table, RLS: host, or someone who passes can_reach(host), optionally limited to one circle; luna_post and luna_close functions; max 3 open per host; expire after 6 hours).
+6. migrations/20261210050000_inner_circle_v035.sql: avatar hardening for player cards and the town. avatar_unlocks answers only for the caller, and avatar_save validates the whole spec.
+7. Email on new members: follow EMAIL_SETUP.md (Edge Function notify-new-member, secrets live in Supabase, never in this repo).
 
 "Connected" means: yourself, a direct friend, or someone a mutual friend introduced (approved introduction).

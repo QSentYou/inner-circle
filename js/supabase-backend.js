@@ -50,7 +50,17 @@
     async signIn(email, password) { const r = await sb.auth.signInWithPassword({ email: email.trim(), password }); if (r.error) return { ok: false, msg: r.error.message }; me = r.data.user.id; return { ok: true }; },
     async enter() { return { ok: false, msg: 'Use the sign-in form.' }; },
     async logout() { await sb.auth.signOut(); me = null; Object.keys(cache).forEach(k => delete cache[k]); },
-    async members() { const d = await sb.rpc('member_directory'); if (!d.error && Array.isArray(d.data)) return (d.data || []).map(T.members.from); return chk(await sb.from('members').select('*').order('created_at')).map(T.members.from); },
+    // The member list comes from the server function member_directory(), which hides real names, bios and photos from people who are not connected.
+    // If that call fails we keep the list working from the public columns only (handle, colour, star position). We never ask for name, bio, mood, avatar or socials directly.
+    async members() {
+      const d = await sb.rpc('member_directory');
+      if (!d.error && Array.isArray(d.data)) { B.directoryError = null; return d.data.map(T.members.from); }
+      B.directoryError = d.error ? d.error.message : 'unexpected reply';
+      try { console.warn('member_directory failed: ' + B.directoryError); } catch (e) { }
+      const f = await sb.from('members').select('id,handle,role,status,accent,star_x,star_y,created_at,share_friends,keep_cover').order('created_at');
+      if (f.error) throw new Error('Member list unavailable: ' + B.directoryError + ' / ' + f.error.message);
+      return f.data.map(r => T.members.from({ id: r.id, name: r.handle, handle: r.handle, role: r.role, status: r.status, bio: '', mood: '', accent: r.accent, avatar: null, socials: {}, star_x: r.star_x, star_y: r.star_y, cover: true, keep_cover: r.keep_cover }));
+    },
     async links() { return chk(await sb.from('links').select('a,b')).map(r => [r.a, r.b]); },
     async saveMember(m) {
       chk(await sb.from('members').update({ name: m.name, handle: m.handle, bio: m.bio || '', mood: m.mood || '', accent: m.accent, avatar: m.avatar || null, socials: m.socials || {} }).eq('id', m.id));

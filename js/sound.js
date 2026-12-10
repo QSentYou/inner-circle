@@ -3,11 +3,11 @@
   let ctx = null, master = null, unlocked = false;
   const muted = () => localStorage.getItem('ic.mute') === '1';
   function ac() {
-    if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ctx = new A(); master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination); }
+    if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ctx = new A(); master = ctx.createGain(); master.gain.value = muted() ? 0 : 0.5; master.connect(ctx.destination); }
     return ctx;
   }
   // Browsers only allow audio after a user gesture: unlock on the first tap/key.
-  const unlock = () => { const c = ac(); if (c && c.state === 'suspended') c.resume(); unlocked = true; };
+  const unlock = () => { const c = ac(); unlocked = true; if (muted()) { applyMute(); return; } if (c && c.state === 'suspended') c.resume(); };
   addEventListener('pointerdown', unlock, { capture: true }); addEventListener('keydown', unlock, { capture: true });
   const hz = n => 440 * Math.pow(2, (n - 69) / 12);
   function tone(note, t0, dur, o) {
@@ -86,10 +86,21 @@
     noise(16 * b, 1.4, { hp: 1, f: 5000, gain: 0.12 });
     return true;
   }
+  function applyMute() {
+    if (!ctx) return;
+    try {
+      if (muted()) { master.gain.cancelScheduledValues(0); master.gain.value = 0; if (ctx.state === 'running') ctx.suspend(); }
+      else { master.gain.value = 0.5; if (unlocked && ctx.state === 'suspended') ctx.resume(); }
+    } catch (e) { }
+  }
+  addEventListener('storage', e => { if (e.key === 'ic.mute') { applyMute(); window.dispatchEvent(new CustomEvent('ic:mute')); } });
   const S = IC.sound = {
     muted, play(ev) { if (muted() || !unlocked) return; const c = ac(); if (!c || c.state !== 'running') return; try { (EV[ev] || EV.tap)(); } catch (e) {} },
+    _ctxState: () => ctx ? ctx.state + '/gain ' + master.gain.value : 'none',
     fanfare, ready: () => unlocked && ctx && ctx.state === 'running',
-    setMuted(v) { localStorage.setItem('ic.mute', v ? '1' : '0'); if (!v) { unlock(); S.play('ok'); } },
+    // Off means off: the master gain drops to 0 and the audio clock is suspended, so a fanfare or theme sound that is
+    // already playing is cut at once. The choice is stored in localStorage ('ic.mute') and applied on every page load.
+    setMuted(v) { try { localStorage.setItem('ic.mute', v ? '1' : '0'); } catch (e) {} applyMute(); if (!v) { unlock(); const c = ctx; Promise.resolve(c && c.resume ? c.resume() : null).then(() => S.play('ok'), () => { }); } },
     toggle() { S.setMuted(!muted()); return muted(); }
   };
   window.IC = window.IC || {};

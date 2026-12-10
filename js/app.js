@@ -95,6 +95,7 @@
     return '<div class="card pcard row" style="margin-top:12px;gap:12px">' + (sp ? '<img class="pxav lg" alt="Pixel avatar of ' + ui.esc(m.name) + '" src="' + IC.pix.url(sp) + '">' : '') + '<div style="flex:1;min-width:0"><b>Game record</b> <span class="xs mut">' + tot + ' played · ' + w + ' wins</span>' +
       (rows.length ? rows.map(r => '<div class="row xs"><span style="flex:1">' + GK[r.game] + '</span><span>' + (r.game === 'crawl' ? 'floor ' + r.best : r.wins + 'W ' + r.losses + 'L' + (r.draws ? ' ' + r.draws + 'D' : '')) + '</span></div>').join('') : '<div class="xs mut">No finished games yet.</div>') + '</div></div>';
   }
+  ui.playerCard = id => IC.town.card(id);
   async function profileActions(pa, m, links, close) {
     const X = IC.ext, me = ui.me.id, F = IC.fw(), social = await X.ready('social').catch(() => false);
     if (m.id === me) {
@@ -193,6 +194,8 @@
     const tick = async () => { if (!ui.me || document.hidden) return; try { ui.members = await IC.ext.mask(await D.members()); const f = freshStars(); if (f) celebrate(f); } catch (e) { } };
     watchT = setInterval(() => { tick(); NB.refresh(); }, D.mode === 'demo' ? 60000 : 20000);
     if (D.lobby) D.lobby(k => { if (k === 'join') tick(); else NB.refresh(); window.dispatchEvent(new CustomEvent('ic:nudge', { detail: k })); });
+    // A brand-new member was approved automatically: tell everyone online so they hear the fanfare and see the new star.
+    if (IC._justJoined && D.nudge) { IC._justJoined = false; setTimeout(() => D.nudge('join'), 1500); setTimeout(() => D.nudge('join'), 6000); }
   }
 
   // ---------- Door ----------
@@ -233,7 +236,7 @@
         app.querySelector('#go').disabled = true;
         try {
           if (!(await D.checkInvite(code))) { er.textContent = 'Code not recognized, already used, or revoked.'; app.querySelector('#go').disabled = false; return; }
-          if (signed) { const r = await D.redeem(code, '', ''); if (!r.ok) { er.textContent = r.msg; app.querySelector('#go').disabled = false; return; } return open(); }
+          if (signed) { const r = await D.redeem(code, '', ''); if (!r.ok) { er.textContent = r.msg; app.querySelector('#go').disabled = false; return; } IC._justJoined = true; return open(); }
           joinStep(code);
         } catch (e) { er.textContent = e.message; app.querySelector('#go').disabled = false; }
       };
@@ -259,7 +262,7 @@
         $('#jg').disabled = true; er.textContent = '';
         const r = await D.signUp({ code, name, handle, email, password: pw });
         if (!r.ok) { er.textContent = r.msg; $('#jg').disabled = false; return; }
-        open();
+        IC._justJoined = true; open();
       };
     }
     function signInStep() {
@@ -282,8 +285,9 @@
       '<main id="main"></main><nav class="tabs">' + TABS.map(t => '<button class="tab" data-v="' + t[0] + '">' + svg(t[0]) + '<span>' + t[1] + '</span></button>').join('') + '</nav>';
     app.querySelectorAll('.tab').forEach(b => b.onclick = () => go(b.dataset.v));
     app.querySelector('#tb').onclick = themes;
-    const mu = app.querySelector('#mu'), mui = () => { const off = IC.sound.muted(); mu.innerHTML = svg(off ? 'mute' : 'snd'); mu.setAttribute('aria-pressed', String(!off)); mu.title = off ? 'Sound is off' : 'Sound is on'; };
-    mui(); mu.onclick = () => { IC.sound.toggle(); mui(); ui.toast(IC.sound.muted() ? 'Sound off' : 'Sound on'); };
+    const mu = app.querySelector('#mu'), mui = () => { const off = IC.sound.muted(); mu.classList.toggle('off', off); mu.innerHTML = svg(off ? 'mute' : 'snd') + '<span class="mlb">' + (off ? 'OFF' : 'ON') + '</span>'; mu.setAttribute('aria-pressed', String(!off)); mu.setAttribute('aria-label', off ? 'Sound effects are off. Tap to turn on.' : 'Sound effects are on. Tap to turn off.'); mu.title = off ? 'Sound is OFF (tap to turn on)' : 'Sound is ON (tap to turn off)'; };
+    IC._mui = mui; window.addEventListener('ic:mute', mui);
+    mui(); mu.onclick = () => { IC.sound.toggle(); mui(); ui.toast(IC.sound.muted() ? '🔇 Sound effects OFF. Nothing will play.' : '🔊 Sound effects ON'); };
     app.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => IC.sound.play('nav')));
     app.querySelector('#nb').onclick = () => NB.open(); NB.refresh();
     watch();
@@ -307,10 +311,19 @@
   V.chart = async main => {
     const links = await D.links(); const act = ui.members.filter(m => m.status === 'approved');
     const born = IC._born && ui.mem(IC._born.id); const bornInfo = IC._born; IC._born = null;
+    const mode = born ? 'chart' : (localStorage.getItem('ic.cm') || 'town');
+    const seg = '<div class="seg" role="group" aria-label="View"><button class="chip' + (mode === 'town' ? ' on' : '') + '" data-cm="town" aria-pressed="' + (mode === 'town') + '">Town</button><button class="chip' + (mode === 'chart' ? ' on' : '') + '" data-cm="chart" aria-pressed="' + (mode === 'chart') + '">' + IC.gw().chart + '</button></div>';
+    if (mode === 'town') {
+      main.innerHTML = '<div class="view"><div class="row"><div style="flex:1"><h1>' + IC.gw().chart + '</h1><div class="mut sm">' + act.length + ' agents in town · tap a person to open their player card</div></div></div>' + seg + '<div id="tw" style="margin-top:10px"></div>' + ui.footer() + '</div>';
+      IC.town.scene(main.querySelector('#tw'), act); main.querySelectorAll('[data-cm]').forEach(b => b.onclick = () => { localStorage.setItem('ic.cm', b.dataset.cm); V.chart(main); }); return;
+    }
     main.innerHTML = '<div class="view">' + (born ? '<div class="card newstar" role="status"><div style="flex:1"><b>★ New star in the circle!</b><div class="sm">Welcome, ' + ui.esc(born.name) + '. Everyone online is watching your star light up.</div></div>' + (bornInfo.played ? '' : '<button class="btn s" id="ff">▶ Fanfare</button>') + '</div>' : '') + '<div class="row"><div style="flex:1"><h1>' + IC.gw().chart + '</h1><div class="mut sm">' + act.length + ' agents in the circle · tap a star to fly there</div></div><button class="btn g s" id="hm">Center</button></div><div class="chart" id="ch" style="margin-top:10px"><div class="hint">Drag to move · pinch to zoom</div></div>' +
-      '<div class="row wrap" style="margin-top:10px">' + act.map(m => '<a class="chip mention" href="#" data-m="' + m.id + '">' + ui.esc(m.name) + '</a>').join('') + '</div>' + ui.footer() + '</div>';
-    chart = IC.scene.starChart(main.querySelector('#ch'), ui.members, links, m => ui.profile(m.id), born ? { born: born.id } : null);
-    const ff = main.querySelector('#ff'); if (ff) ff.onclick = () => { if (IC.sound.muted()) IC.sound.setMuted(false); if (IC.sound.fanfare()) ff.remove(); };
+      '<div class="row wrap" style="margin-top:10px">' + act.map(m => '<button class="chip" data-pc="' + m.id + '">' + ui.esc(m.name) + '</button>').join('') + '</div>' + ui.footer() + '</div>';
+    main.querySelector('.view').insertAdjacentHTML('afterbegin', seg); main.querySelectorAll('[data-cm]').forEach(b => b.onclick = () => { localStorage.setItem('ic.cm', b.dataset.cm); V.chart(main); });
+    main.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => IC.town.card(b.dataset.pc));
+    chart = IC.scene.starChart(main.querySelector('#ch'), ui.members, links, m => IC.town.card(m.id), born ? { born: born.id } : null);
+    IC._chart = chart;
+    const ff = main.querySelector('#ff'); if (ff) ff.onclick = () => { if (IC.sound.muted()) return ui.toast('Sound effects are off. Turn them on (speaker button) to hear the fanfare.'); if (IC.sound.fanfare()) ff.remove(); };
     main.querySelector('#hm').onclick = () => chart.home();
   };
 
@@ -437,7 +450,7 @@
       '<div class="card list">' +
       '<div class="it"><div style="flex:1"><b>Theme worlds</b><div class="xs mut">' + IC.scene.THEMES.length + ' worlds to travel</div></div><button class="btn g s" id="th">Open</button></div>' +
       '<div class="it"><div style="flex:1"><b>' + IC.gw().G + '</b><div class="xs mut">Your own invite-only groups</div></div><button class="btn g s" data-go="circles">Open</button></div>' +
-      '<div class="it"><div style="flex:1"><b>Sound effects</b><div class="xs mut">Each theme world has its own sounds</div></div><button class="btn g s" id="sx">' + (IC.sound.muted() ? 'Turn on' : 'Turn off') + '</button></div>' +
+      '<div class="it"><div style="flex:1"><b>Sound effects: <span class="sfx ' + (IC.sound.muted() ? 'off' : 'on') + '">' + (IC.sound.muted() ? 'OFF' : 'ON') + '</span></b><div class="xs mut">' + (IC.sound.muted() ? 'Everything is silent, including the fanfare. Remembered on this device.' : 'Each theme world has its own sounds. Remembered on this device.') + '</div></div><button class="btn s" id="sx" aria-pressed="' + (!IC.sound.muted()) + '">' + (IC.sound.muted() ? 'Turn on' : 'Turn off') + '</button></div>' +
       '<div class="it"><div style="flex:1"><b>Add to home screen</b><div class="xs mut">Install The Inner Circle like an app</div></div><button class="btn g s" id="ih">How</button></div>' +
       '<div class="it"><div style="flex:1"><b>Voice on Discord</b><div class="xs mut">' + (C.discord.inviteUrl ? 'Private server ready' : 'Not set up yet') + '</div></div><button class="btn g s" id="vc">Open</button></div>' +
       (me.role === 'admin' ? '<div class="it"><div style="flex:1"><b>Admin · Invites & members</b><div class="xs mut">Create, revoke, approve</div></div><button class="btn g s" data-go="admin">Open</button></div>' : '') +
@@ -446,7 +459,7 @@
       '<div class="xs mut" style="text-align:center">The Inner Circle v' + C.version + '</div>' + ui.footer() + '</div>';
     main.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
     main.querySelector('#th').onclick = themes; main.querySelector('#vc').onclick = voice; main.querySelector('#pv').onclick = privacy;
-    main.querySelector('#sx').onclick = () => { IC.sound.toggle(); const mu = document.querySelector('#mu'); if (mu) mu.innerHTML = svg(IC.sound.muted() ? 'mute' : 'snd'); V.more(main); };
+    main.querySelector('#sx').onclick = () => { IC.sound.toggle(); IC._mui && IC._mui(); V.more(main); };
     main.querySelector('#ih').onclick = install;
     main.querySelector('#so').onclick = async () => { await D.logout(); door(); };
   };

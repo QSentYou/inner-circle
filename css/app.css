@@ -283,3 +283,45 @@ select option{background:#0d1018;color:#f3f5fa}
 .swc.on{outline:3px solid var(--txt);outline-offset:1px}
 .pcard{align-items:flex-start}
 @media (max-width:440px){.pxav.xl{width:88px;height:88px}}
+/* 0.3.3 obvious sound switch */
+#mu{width:auto;min-width:44px;padding:0 6px;gap:3px;display:inline-flex;align-items:center;justify-content:center}
+#mu .mlb{font:700 10px/1 var(--mono,monospace);letter-spacing:.04em;padding:2px 4px;border-radius:4px;background:rgba(255,255,255,.14);color:var(--txt)}
+#mu.off{color:#ff8a8a}
+#mu.off .mlb{background:#8f1d1d;color:#fff}
+.sfx{font-weight:800;padding:1px 6px;border-radius:4px}
+.sfx.on{background:#1f6b3a;color:#fff}
+.sfx.off{background:#8f1d1d;color:#fff}
+@media (max-width:440px){#mu{min-width:38px;padding:0 4px}#mu .mlb{font-size:9px;padding:1px 3px}}
+/* 0.3.3 Luna GameNight board */
+.luna{border-color:rgba(120,200,255,.35)}
+.luna .lrow{display:grid;grid-template-columns:38px minmax(0,1fr);gap:6px 10px;align-items:center}
+.lrow .lav .av{width:34px;height:34px}
+.luna .lrow .lcode,.luna .lrow .lbtns{grid-column:2}
+.lcode{justify-self:start;font-size:22px;letter-spacing:.16em;font-weight:700;padding:4px 12px;border-radius:8px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.22);color:var(--txt)}
+.lbtns{gap:6px}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+
+/* 0.3.3 town hub + player card */
+.seg{display:flex;gap:8px;margin-top:8px}
+.seg .chip{min-height:40px;padding:6px 16px;font-size:14px}
+.town{position:relative;border-radius:16px;border:1px solid var(--line);background-size:cover;background-position:center;padding:12px 10px 8px;overflow:hidden;animation:tfade .6s ease both}
+@keyframes tfade{from{opacity:.2}to{opacity:1}}
+.tname{display:inline-block;font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--acc);background:rgba(0,0,0,.55);border-radius:8px;padding:4px 10px;margin-bottom:10px}
+.dists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:760px){.dists{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.dist{background:rgba(8,9,16,.62);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:8px;min-width:0}
+.dhead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.pxav.prop{width:48px;height:48px;flex:none;background:rgba(0,0,0,.3);border-radius:8px}
+.dt{font-size:13px;font-weight:700;line-height:1.2;color:var(--txt)}
+.folk{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;min-height:60px}
+.quiet{font-size:12px;color:var(--mut);align-self:center}
+.tp{display:flex;flex-direction:column;align-items:center;width:calc(50% - 3px);min-width:70px;min-height:44px;padding:4px 2px;background:rgba(255,255,255,.06);border:1px solid transparent;border-radius:10px;color:var(--txt);font:inherit;cursor:pointer;gap:2px;animation:tbob 1.6s steps(2) infinite;animation-delay:var(--d,0s)}
+.tp:hover,.tp:focus-visible{border-color:var(--acc);background:rgba(255,255,255,.12);outline:none}
+.tp .tpa{width:56px;height:56px}
+.tp .tpa.cov{filter:grayscale(.35)}
+.tpn{font-size:12px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tpt{font-size:11px;line-height:1.15;color:var(--mut);text-align:center;max-width:100%;overflow-wrap:anywhere}
+@keyframes tbob{0%{transform:translateY(0)}50%{transform:translateY(-2px)}100%{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.tp,.town{animation:none}}
+.tground{height:6px;margin-top:10px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--acc) 0 8px,rgba(0,0,0,.5) 8px 16px);opacity:.55}
+

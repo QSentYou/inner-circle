@@ -60,7 +60,7 @@
     img(id, cls) { const s = PX.map[id]; return s ? '<img class="pxav ' + (cls || '') + '" alt="" src="' + url(s) + '">' : ''; },
     async load() {
       if (D().mode === 'supabase') { try { const r = await sb().from('pixel_avatars').select('member,spec'); if (r.error) throw r.error; PX.ok = true; PX.map = {}; (r.data || []).forEach(x => PX.map[x.member] = x.spec); } catch (e) { PX.ok = false; } }
-      else { PX.ok = true; try { PX.map = JSON.parse(localStorage.getItem(LS + 'pix') || '{}'); } catch (e) { PX.map = {}; } }
+      else { PX.ok = true; let all = {}; try { all = JSON.parse(localStorage.getItem(LS + 'pix') || '{}'); } catch (e) { } PX.map = {}; const me = IC.ui && IC.ui.me && IC.ui.me.id; for (const id of Object.keys(all)) { if (id === me || (IC.ext && await IC.ext.canReach(id).catch(() => false))) PX.map[id] = all[id]; } }
       return PX.map;
     },
     async save(spec) {

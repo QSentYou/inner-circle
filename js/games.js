@@ -222,10 +222,12 @@
     const mineG = all.filter(g => g.players.includes(me) && g.status !== 'done'), inv = all.filter(g => g.status === 'open' && !g.players.includes(me) && (g.invited.includes(me) || !g.invited.length));
     const done = all.filter(g => g.status === 'done');
     const row = g => { const k = KINDS[g.kind], yours = g.status === 'active' && g.turn === me; return '<div class="it gitem' + (yours ? ' yours' : '') + '" data-g="' + g.id + '"><img class="gi" alt="" src="' + (g.kind === 'kingsfall' ? sprite('K') : 'img/' + k.img + '.webp') + '"><div style="flex:1;min-width:0"><b>' + esc(g.title || k.name) + '</b><div class="xs mut">' + k.name + ' · ' + g.players.map(nm).map(esc).join(' vs ') + ' · ' + (g.status === 'open' ? 'waiting for players' : yours ? 'your move' : g.status === 'done' ? (g.winner ? esc(nm(g.winner)) + ' won' : 'ended') : 'their move') + ' · ' + ui.ago(g.upd) + '</div></div>' + (yours ? '<span class="pill">YOUR MOVE</span>' : '') + '</div>'; };
+    const lr = await X().ready('luna').catch(() => false), ls = lr ? await X().lunaList().catch(() => []) : [];
     const stats = await IC.pix.stats().catch(() => null);
     const boards = Object.keys(KINDS).map(k => { const sc = {}; if (stats) stats.filter(r => r.game === k).forEach(r => sc[r.member] = k === 'crawl' ? r.best : r.wins); else if (k === 'crawl') all.filter(g => g.kind === 'crawl').forEach(g => g.players.forEach(p => sc[p] = Math.max(sc[p] || 0, (g.state.best || 0)))); else done.filter(g => g.kind === k && g.winner).forEach(g => sc[g.winner] = (sc[g.winner] || 0) + 1); const top = Object.entries(sc).filter(e => e[1] > 0 && ui.mem(e[0])).sort((a, b) => b[1] - a[1]).slice(0, 5); return '<div class="lb"><b>' + KINDS[k].name + '</b><span class="xs mut"> · ' + (k === 'crawl' ? 'deepest floor' : 'wins') + '</span>' + (top.map((e, i) => '<div class="row sm"><span class="rk">' + (i + 1) + '</span>' + ui.av(ui.mem(e[0])) + '<span style="flex:1">' + esc(nm(e[0])) + '</span><b>' + e[1] + '</b></div>').join('') || '<div class="xs mut">No results yet.</div>') + '</div>'; }).join('');
     main.innerHTML = '<div class="view"><div class="gban" style="background-image:url(img/games.webp)"><div><h1>Game Night</h1><div class="sm">Start a game, invite the crew, and come back any time. Every move is saved.</div></div></div>' +
       (ready ? '' : '<div class="card soon"><b>Multiplayer is coming soon.</b><div class="sm mut">It switches on after a database update. Until then you can play Kingsfall and Depth Charge against the bot on this device.</div></div>') +
+      lunaCard(lr, ls, me) +
       '<div class="gtiles">' + Object.entries(KINDS).map(([k, v]) => '<div class="gtile"><img alt="" src="' + (k === 'kingsfall' ? sprite('K') : 'img/' + v.img + '.webp') + '"><div style="flex:1;min-width:0"><b>' + v.name + '</b><div class="xs mut">' + v.ds + '</div><div class="row wrap" style="margin-top:8px">' + (k === 'critter' ? '<button class="btn s" data-cr>Open</button>' : '<button class="btn s" data-new="' + k + '"' + (ready ? '' : ' disabled') + '>' + (k === 'crawl' ? 'Start a party' : 'Challenge') + '</button>' + (v.bot ? '<button class="btn g s" data-bot="' + k + '">vs. Bot</button>' : '')) + '</div></div></div>').join('') + '</div>' +
       (inv.length ? '<div class="card"><div class="sec">Invites & open tables</div><div class="list">' + inv.map(row).join('') + '</div></div>' : '') +
       '<div class="card"><div class="sec">Your games</div><div class="list">' + (mineG.map(row).join('') + bots.map(row).join('') || '<div class="mut sm">No games yet. Challenge someone!</div>') + '</div></div>' +
@@ -235,6 +237,37 @@
     main.querySelectorAll('[data-bot]').forEach(b => b.onclick = () => { const k = b.dataset.bot, id = 'bot-' + IC.uid(); const st = k === 'kingsfall' ? { ch: CH.start(), seats: {} } : { seats: {}, botShips: randFleet().map(s => s.sort((a, b) => a - b)) }; BOT.put({ id, kind: k, title: KINDS[k].name + ' vs. Bot', by: me, players: [me, 'bot'], invited: [], max: 2, state: st, turn: me, status: 'active', winner: null, ver: 0, at: Date.now(), upd: Date.now(), bot: true }); G.cur = id; snd('ok'); IC.go('game'); });
     main.querySelectorAll('[data-new]').forEach(b => b.onclick = () => newGame(b.dataset.new));
     const cr = $(main, '[data-cr]'); if (cr) cr.onclick = () => IC.go('critters');
+    lunaWire(main);
+  }
+  // ---- Luna GameNight: Luna can't be embedded, so Game Night links out and shares the 6-digit lobby code between connected members. ----
+  const LUNA = 'https://luna.amazon.com/gamenight';
+  function lunaCard(ready, list, me) {
+    const row = s => { const mine = s.host === me; return '<div class="it lrow"><span class="lav">' + ui.av(ui.mem(s.host)) + '</span><div style="flex:1;min-width:0"><b>' + esc(s.game || 'Game Night') + '</b><div class="xs mut">Host ' + esc(mine ? 'you' : nm(s.host)) + ' · ' + ui.ago(s.at) + (s.circle ? ' · circle only' : '') + '</div></div>' +
+      '<span class="lcode mono" aria-label="Lobby code ' + s.code.split('').join(' ') + '">' + s.code + '</span>' +
+      '<div class="row wrap lbtns"><button class="btn g s" data-lcopy="' + s.code + '" aria-label="Copy lobby code">Copy</button><a class="btn s" href="' + LUNA + '" target="_blank" rel="noopener noreferrer">Join on Luna ↗</a>' + (mine ? '<button class="btn g s" data-lclose="' + s.id + '">Close</button>' : '') + '</div></div>'; };
+    return '<div class="card luna"><div class="sec">Luna GameNight</div><div class="sm">Party games on Luna, with your own people. Luna opens in its own tab, so Game Night just shares the lobby code. Host: start a lobby on Luna, then post its 6-digit Remote Play code here. Friends: tap Join on Luna and enter the code.</div>' +
+      '<div class="row wrap" style="margin-top:10px"><a class="btn s" href="' + LUNA + '" target="_blank" rel="noopener noreferrer">Open Luna GameNight ↗</a><button class="btn g s" data-lpost' + (ready ? '' : ' disabled') + '>Post a session</button></div>' +
+      (ready ? '<div class="list" style="margin-top:10px">' + (list.map(row).join('') || '<div class="mut sm">No open sessions right now. Post one and your friends will see it here.</div>') + '</div><div class="xs mut" style="margin-top:6px">Only you and your connected friends see these. Sessions close by themselves after 6 hours.</div>' : '<div class="xs mut" style="margin-top:8px">Shared lobby codes switch on after a database update.</div>') + '</div>';
+  }
+  function lunaWire(main) {
+    main.querySelectorAll('[data-lcopy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.lcopy); ui.toast('Lobby code copied.'); } catch (e) { ui.toast('Code: ' + b.dataset.lcopy); } });
+    main.querySelectorAll('[data-lclose]').forEach(b => b.onclick = async () => { try { await X().lunaClose(b.dataset.lclose); snd('close'); hub(main); } catch (e) { ui.toast(e.message); } });
+    const lp = $(main, '[data-lpost]'); if (!lp) return;
+    lp.onclick = async () => {
+      const cs = (await X().circles().catch(() => [])).filter(c => c.status === 'approved');
+      ui.modal('<h2>Post a Luna session</h2><p class="sm mut">Start your lobby on Luna first, then share its 6-digit code. Only you and your connected friends can see it.</p><div class="col">' +
+        '<label for="lg">Game name (optional)</label><input type="text" id="lg" maxlength="40" placeholder="e.g. Jackbox night">' +
+        '<label for="lc">Lobby code (6 digits)</label><input type="text" id="lc" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="6 digits">' +
+        (cs.length ? '<label for="lw">Who can see it</label><select id="lw"><option value="">All my connected friends</option>' + cs.map(c => '<option value="' + esc(c.id) + '">Only ' + esc(c.name) + '</option>').join('') + '</select>' : '') +
+        '<div class="err" id="le" role="alert" style="min-height:18px"></div><button class="btn" id="lgo">Post session</button></div>', (md, close) => {
+        const er = md.querySelector('#le');
+        md.querySelector('#lgo').onclick = async () => {
+          const code = md.querySelector('#lc').value.trim();
+          if (!/^[0-9]{6}$/.test(code)) { er.textContent = 'The lobby code is 6 digits.'; return; }
+          try { await X().lunaPost({ game: md.querySelector('#lg').value, code, circle: (md.querySelector('#lw') || {}).value || null }); close(); snd('ok'); ui.toast('Session posted.'); hub(main); } catch (e) { er.textContent = e.message; }
+        };
+      });
+    };
   }
   G.view = hub;
   function newGame(k, opts) {

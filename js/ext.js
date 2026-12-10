@@ -48,7 +48,7 @@
   const S = {
     // A feature is "ready" once its tables exist (the 0.3.0 migration ran). Until then the UI shows "coming soon".
     async ready(f) {
-      const t = { circles: 'circles', games: 'games', dex: 'critter_dex' }[f];
+      const t = { circles: 'circles', games: 'games', dex: 'critter_dex', luna: 'luna_sessions' }[f];
       if (okMap[f] !== undefined) return okMap[f];
       const r = await sb().from(t).select('*').limit(1);
       if (r.error && (r.status === 404 || /PGRST205|42P01|schema cache|does not exist/i.test((r.error.code || '') + ' ' + r.error.message))) return (okMap[f] = false);
@@ -84,6 +84,10 @@
   const pair = (x, y) => x < y ? x + '|' + y : y + '|' + x;
   const linked = (ls, x, y) => ls.some(l => (l[0] === x && l[1] === y) || (l[0] === y && l[1] === x));
   Object.assign(L, {
+    // Luna GameNight lobby board (local demo): same visibility rule as the server (host, or connected members; circle-limited sessions only for circle members).
+    async lunaList() { const me = await meId(), cm = load('cm', []), out = []; for (const s of load('luna', [])) { if (s.status !== 'open' || s.exp < Date.now()) continue; if (s.host === me || ((await L.canReach(s.host)) && (!s.circle || cm.some(x => x.circle === s.circle && x.member === me)))) out.push(s); } return out.sort((a, b) => b.at - a.at); },
+    async lunaPost(o) { const me = await meId(), a = load('luna', []); if (!/^[0-9]{6}$/.test(o.code || '')) fail('The lobby code is 6 digits.'); if (o.circle && !load('cm', []).some(x => x.circle === o.circle && x.member === me)) fail('You are not in that circle.'); if (a.filter(s => s.host === me && s.status === 'open' && s.exp > Date.now()).length >= 3) fail('You already have 3 open sessions. Close one first.'); a.unshift({ id: 'ln-' + IC.uid(), host: me, game: String(o.game || '').trim().slice(0, 40), code: o.code, circle: o.circle || null, status: 'open', at: Date.now(), exp: Date.now() + 6 * 3600e3 }); save('luna', a); },
+    async lunaClose(id) { const me = await meId(), a = load('luna', []); a.forEach(s => { if (s.id === id && s.host === me) s.status = 'closed'; }); save('luna', a); },
     async keepCover(on) { const me = await meId(); const k = load('keepc', {}); if (on !== undefined) { k[me] = !!on; save('keepc', k); } return !!k[me]; },
     async mask(ms) { const me = await meId(), k = load('keepc', {}), my = ms.find(m => m.id === me); if (!my) return ms; const out = []; for (const m of ms) { const real = m.id === me || my.role === 'admin' || (!k[m.id] && await L.canReach(m.id)); out.push(real ? Object.assign({}, m, { cover: false, keepCover: !!k[m.id] }) : Object.assign({}, m, { name: m.handle, bio: '', mood: '', avatar: undefined, socials: {}, cover: true })); } return out; },
     async share(on) { const me = await meId(); const sh = load('share', {}); if (on !== undefined) { sh[me] = !!on; save('share', sh); } return !!sh[me]; },
@@ -111,6 +115,10 @@
     async share(on) { const me = D.uid(); if (on !== undefined) chk(await sb().from('members').update({ share_friends: !!on }).eq('id', me)); const r = await sb().from('members').select('share_friends').eq('id', me).maybeSingle(); return !!(r.data && r.data.share_friends); },
     async friendLinks() { return D.links(); },
     async canReach(id) { return !!(await rpc('can_reach', { p_other: id })); },
+    // Luna GameNight lobby board: RLS returns only my sessions and those of members I am connected to (friends or an approved introduction).
+    async lunaList() { return chk(await sb().from('luna_sessions').select('*').order('created_at', { ascending: false }).limit(50)).filter(r => r.status === 'open' && Date.parse(r.expires_at) > Date.now() || r.host === D.uid() && r.status === 'open').map(r => ({ id: r.id, host: r.host, game: r.game, code: r.code, circle: r.circle, status: r.status, at: Date.parse(r.created_at), exp: Date.parse(r.expires_at) })); },
+    async lunaPost(o) { await rpc('luna_post', { p_id: 'ln-' + IC.uid(), p_game: o.game || '', p_code: o.code, p_circle: o.circle || null }); },
+    async lunaClose(id) { await rpc('luna_close', { p_id: id }); },
     async keepCover(on) { const me = D.uid(); if (on !== undefined) chk(await sb().from('members').update({ keep_cover: !!on }).eq('id', me)); const r = await sb().from('members').select('keep_cover').eq('id', me).maybeSingle(); if (r.error) throw new Error(r.error.message); return !!(r.data && r.data.keep_cover); },
     async mask(ms) { return ms; },
     async intros() { return chk(await sb().from('intros').select('*').order('created_at', { ascending: false })).map(i => ({ id: i.id, requester: i.requester, target: i.target, via: i.via, status: i.status, note: i.note, at: Date.parse(i.created_at) })); },

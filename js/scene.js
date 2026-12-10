@@ -117,7 +117,7 @@
     };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('wheel', e => { e.preventDefault(); cam.z = Math.min(3, Math.max(.3, cam.z * (e.deltaY < 0 ? 1.1 : .9))); }, { passive: false });
-    return { destroy() { alive = false; ro.disconnect(); }, home() { warp(); tgt = { x: 0, y: 0, z: Math.min(1.2, Math.max(.55, Math.min(w, h) / 720)) }; } };
+    return { destroy() { alive = false; ro.disconnect(); }, where(id) { const m = byId[id]; if (!m) return null; const p = pos(m), r = c.getBoundingClientRect(); return { x: r.left + p.x, y: r.top + p.y }; }, home() { warp(); tgt = { x: 0, y: 0, z: Math.min(1.2, Math.max(.55, Math.min(w, h) / 720)) }; } };
   }
 
   window.IC = window.IC || {};
