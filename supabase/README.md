@@ -1,4 +1,4 @@
-# Supabase setup for The Inner Circle (0.2.0)
+# Supabase setup for The Inner Circle (0.2.1)
 
 Project: fvafcrphydbylxoombho (Free plan). Nothing secret lives in this repo.
 
