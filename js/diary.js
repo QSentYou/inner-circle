@@ -41,7 +41,7 @@
   async function view(main) {
     const ui = IC.ui, me = ui.me; await seedIfNeeded();
     const entries = (await all()).filter(e => canRead(e, me));
-    let list = entries.filter(e => st.scope === 'mine' ? e.owner === me.id : st.scope === 'shared' ? e.owner !== me.id && e.visibility === 'chosen' : e.owner !== me.id && e.visibility === 'all');
+    let list = entries.filter(e => !st.owner || e.owner === st.owner).filter(e => st.scope === 'mine' ? e.owner === me.id : st.scope === 'shared' ? e.owner !== me.id && e.visibility === 'chosen' : e.owner !== me.id && e.visibility === 'all');
     const q = st.q.trim().toLowerCase();
     if (q) list = list.filter(e => (e.title + ' ' + text(e.html) + ' ' + (e.tags || []).join(' ') + ' ' + (e.mood || '')).toLowerCase().includes(q));
     const forCal = list.slice();
@@ -53,12 +53,13 @@
     let cal = '<div class="cal"><div class="row"><button class="ib" id="pm" aria-label="Previous month">‹</button><b style="flex:1;text-align:center">' + new Date(Y, M - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' }) + '</b><button class="ib" id="nm" aria-label="Next month">›</button></div><div class="cg">' + ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(x => '<span class="mut xs">' + x + '</span>').join('') + '<span></span>'.repeat(first);
     for (let i = 1; i <= days; i++) { const ds = m0 + '-' + String(i).padStart(2, '0'); cal += '<button class="cd' + (has.has(ds) ? ' has' : '') + (st.day === ds ? ' on' : '') + (ds === today() ? ' td' : '') + '" data-d="' + ds + '" aria-label="' + ds + '">' + i + '</button>'; }
     cal += '</div>' + (st.day ? '<button class="btn g s" id="cdx" style="margin-top:6px">Show all days</button>' : '') + '</div>';
-    main.innerHTML = '<div class="view"><div class="row"><h1 style="flex:1">Diary</h1><button class="btn g s" id="ex">Export</button><button class="btn s" id="nw">+ New entry</button></div>' +
+    const JN = IC.jname(), jn = JN.toLowerCase();
+    main.innerHTML = '<div class="view"><div class="row"><h1 style="flex:1">' + JN + '</h1><button class="btn g s" id="ex">Export</button><button class="btn s" id="nw">+ New entry</button></div>' +
       (IC.data.mode === 'demo' ? '<div class="demo" style="margin:4px 0 10px">Demo mode: entry privacy is enforced only in this browser. Real per-entry privacy needs the backend\'s access rules (row-level security).</div>' : '<div class="xs mut" style="margin:4px 0 10px">🔒 Who can read each entry is enforced by the server.</div>') +
-      '<div class="row wrap" style="margin-bottom:8px">' + [['mine', 'My diary'], ['shared', 'Shared with me'], ['all', 'All members']].map(s => '<button class="chip' + (st.scope === s[0] ? ' on' : '') + '" data-s="' + s[0] + '">' + s[1] + '</button>').join('') + '</div>' +
-      '<div class="dgrid"><div><input type="search" id="dq" placeholder="Search entries, tags, moods" aria-label="Search diary" value="' + ui.esc(st.q) + '"><div class="card" style="margin-top:8px">' + cal + '</div></div><div>' +
+      '<div class="row wrap" style="margin-bottom:8px">' + [['mine', 'My ' + jn], ['shared', 'Shared with me'], ['all', 'All members']].map(s => '<button class="chip' + (st.scope === s[0] ? ' on' : '') + '" data-s="' + s[0] + '">' + s[1] + '</button>').join('') + '</div>' +
+      '<div class="dgrid"><div><input type="search" id="dq" placeholder="Search entries, tags, moods" aria-label="Search ' + jn + '" value="' + ui.esc(st.q) + '"><div class="card" style="margin-top:8px">' + cal + '</div></div><div>' +
       (list.length ? list.map(e => { const o = ui.mem(e.owner) || { name: '?' }; return '<article class="card dent" data-id="' + e.id + '" tabindex="0"><div class="row xs mut">' + (e.pinned ? '<span style="color:var(--acc)">📌 Pinned</span>' : '') + '<span>' + e.date + '</span>' + (e.owner !== me.id ? '<span>· ' + ui.esc(o.name) + '</span>' : '') + '<span class="sp"></span><span class="vis">' + VIS[e.visibility] + (e.visibility === 'chosen' ? ' (' + (e.sharedWith || []).length + ')' : '') + '</span>' + (e.status === 'draft' ? '<span class="pill">DRAFT</span>' : '') + '</div><h3 style="margin:6px 0 4px">' + ui.esc(e.title || 'Untitled') + '</h3><div class="sm mut clamp">' + ui.esc(text(e.html).slice(0, 220)) + '</div><div class="row wrap xs" style="margin-top:6px">' + (e.mood ? '<span>' + ui.esc(e.mood) + '</span>' : '') + (e.tags || []).map(t => '<span class="chip" style="padding:2px 8px">#' + ui.esc(t) + '</span>').join('') + ((e.media || []).length ? '<span class="mut">📎 ' + e.media.length + '</span>' : '') + '</div></article>'; }).join('')
-        : '<div class="card mut">' + (st.scope === 'mine' ? 'No entries yet. Tap + New entry to start your diary.' : 'Nothing shared here yet.') + '</div>') +
+        : '<div class="card mut">' + (st.scope === 'mine' ? 'No entries yet. Tap + New entry to start your ' + jn + '.' : 'Nothing shared here yet.') + '</div>') +
       '</div></div>' + ui.footer() + '</div>';
     const $ = s => main.querySelector(s);
     main.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { st.scope = b.dataset.s; st.day = ''; view(main); });
@@ -97,12 +98,12 @@
 
   function exportMenu(mine) {
     const ui = IC.ui;
-    ui.modal('<h2>Export my diary</h2><p class="sm mut">' + mine.length + ' entries. Photos and videos stay on this device and are not included in JSON/Markdown.</p><div class="col"><button class="btn g" id="xj">Download JSON</button><button class="btn g" id="xm">Download Markdown</button><button class="btn g" id="xp">Print / Save as PDF</button></div>', (md) => {
+    ui.modal('<h2>Export my ' + IC.jname().toLowerCase() + '</h2><p class="sm mut">' + mine.length + ' entries. Photos and videos stay on this device and are not included in JSON/Markdown.</p><div class="col"><button class="btn g" id="xj">Download JSON</button><button class="btn g" id="xm">Download Markdown</button><button class="btn g" id="xp">Print / Save as PDF</button></div>', (md) => {
       const dl = (name, data, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); };
       const srt = mine.slice().sort((a, b) => a.date.localeCompare(b.date));
-      md.querySelector('#xj').onclick = () => dl('inner-circle-diary.json', JSON.stringify(srt.map(e => ({ date: e.date, title: e.title, mood: e.mood, tags: e.tags, visibility: e.visibility, status: e.status, html: e.html })), null, 2), 'application/json');
-      md.querySelector('#xm').onclick = () => dl('inner-circle-diary.md', '# My Diary — The Inner Circle\n\n' + srt.map(e => '## ' + (e.title || 'Untitled') + '\n*' + e.date + (e.mood ? ' · ' + e.mood : '') + (e.tags && e.tags.length ? ' · #' + e.tags.join(' #') : '') + '*\n\n' + toMd(e.html)).join('\n\n---\n\n'), 'text/markdown');
-      md.querySelector('#xp').onclick = () => { const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0'; document.body.appendChild(f); const d = f.contentDocument; d.open(); d.write('<!doctype html><title>My Diary</title><style>body{font:14px Georgia,serif;margin:30px;color:#111}h2{margin:24px 0 4px}.m{color:#555;font-size:12px}</style><h1>My Diary</h1>' + srt.map(e => '<h2>' + ui.esc(e.title || 'Untitled') + '</h2><div class="m">' + e.date + ' ' + ui.esc(e.mood || '') + '</div>' + sanitize(e.html)).join('<hr>') + '<p class="m">© 2026 FRED. All Rights Reserved.</p>'); d.close(); setTimeout(() => { f.contentWindow.print(); setTimeout(() => f.remove(), 1000); }, 300); };
+      md.querySelector('#xj').onclick = () => dl('inner-circle-journal.json', JSON.stringify(srt.map(e => ({ date: e.date, title: e.title, mood: e.mood, tags: e.tags, visibility: e.visibility, status: e.status, html: e.html })), null, 2), 'application/json');
+      md.querySelector('#xm').onclick = () => dl('inner-circle-journal.md', '# My ' + IC.jname() + ' — The Inner Circle\n\n' + srt.map(e => '## ' + (e.title || 'Untitled') + '\n*' + e.date + (e.mood ? ' · ' + e.mood : '') + (e.tags && e.tags.length ? ' · #' + e.tags.join(' #') : '') + '*\n\n' + toMd(e.html)).join('\n\n---\n\n'), 'text/markdown');
+      md.querySelector('#xp').onclick = () => { const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0'; document.body.appendChild(f); const d = f.contentDocument; d.open(); d.write('<!doctype html><title>My ' + IC.jname() + '</title><style>body{font:14px Georgia,serif;margin:30px;color:#111}h2{margin:24px 0 4px}.m{color:#555;font-size:12px}</style><h1>My ' + IC.jname() + '</h1>' + srt.map(e => '<h2>' + ui.esc(e.title || 'Untitled') + '</h2><div class="m">' + e.date + ' ' + ui.esc(e.mood || '') + '</div>' + sanitize(e.html)).join('<hr>') + '<p class="m">© 2026 FRED. All Rights Reserved.</p>'); d.close(); setTimeout(() => { f.contentWindow.print(); setTimeout(() => f.remove(), 1000); }, 300); };
     });
   }
 
@@ -144,5 +145,5 @@
   }
 
   window.IC = window.IC || {};
-  IC.diary = { view, edit, sanitize, canRead };
+  IC.diary = { view, edit, sanitize, canRead, st, all };
 })();

@@ -3,6 +3,13 @@
   IC.maxVideo = D.mode === 'demo' ? 80e6 : 50e6;
   addEventListener('unhandledrejection', e => { const m = (e.reason && e.reason.message) || String(e.reason || 'Something went wrong'); if (IC.ui && IC.ui.toast) IC.ui.toast('Error: ' + m.slice(0, 140), 4000); });
   const app = document.getElementById('app');
+  // Theme wording: journal name and the word for friends.
+  const JNAMES = { cyberpunk: 'Data Log', galaxy: 'Star Log', drivein: 'Notebook', arcade: 'Player Log', conspiracy: 'Case File', wildroutes: 'Trail Log', y2k: 'Blog' };
+  const FWORDS = { galaxy: ['Crew', 'crewmate'], cyberpunk: ['Squad', 'squadmate'], sky: ['Allies', 'ally'], conspiracy: ['Allies', 'ally'], vr: ['Circle', 'circle-mate'], dropzone: ['Squad', 'squadmate'], arcade: ['Crew', 'crewmate'], y2k: ['Friends', 'friend'], wildroutes: ['Friends', 'friend'], drivein: ['Friends', 'friend'] };
+  const GNAMES = { cyberpunk: ['Crews', 'Crew', 'Net Grid', 'Grid'], galaxy: ['Constellations', 'Constellation', 'Star Chart', 'Chart'], drivein: ['Car Clubs', 'Car Club', 'Night Sky', 'Sky'], arcade: ['Teams', 'Team', 'High Score Board', 'Scores'], conspiracy: ['Cells', 'Cell', 'Case Board', 'Board'], wildroutes: ['Packs', 'Pack', 'Trail Map', 'Map'], y2k: ['Squads', 'Squad', 'Buddy List', 'Buddies'] };
+  IC.gw = () => { const w = GNAMES[document.body.dataset.theme] || ['Circles', 'Circle', 'Star Chart', 'Chart']; return { G: w[0], g: w[0].toLowerCase(), S: w[1], s: w[1].toLowerCase(), chart: w[2], tab: w[3] }; };
+  IC.jname = () => JNAMES[document.body.dataset.theme] || 'Journal';
+  IC.fw = () => { const w = FWORDS[document.body.dataset.theme] || ['Friends', 'friend']; return { P: w[0], p: w[0].toLowerCase(), s: w[1] }; };
   const I = {
     chart: '<circle cx="6" cy="7" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="17" r="2.5"/><path d="M8 8l3 7M16.5 7.5L13 15M8 7h8"/>',
     feed: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/>',
@@ -13,6 +20,7 @@
     play: '<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".9"/><circle cx="17.5" cy="13.8" r=".9"/>',
     snd: '<path d="M4 10h3l5-4v12l-5-4H4z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>',
     mute: '<path d="M4 10h3l5-4v12l-5-4H4z"/><path d="M16 10l4 4M20 10l-4 4"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
     theme: '<path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.2-1.6-.4-1 .3-2 1.3-2H17a4 4 0 0 0 4-4c0-5-4-10.4-9-10.4z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
     logo: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" opacity=".6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>'
@@ -40,8 +48,8 @@
       return h;
     },
     footer: () => '<div class="foot"><b>© 2026 FRED. All Rights Reserved.</b><br>Anon. Patriot. Soldier of Christ.</div>',
-    av(m, cls) { m = m || { name: '?', accent: '#888' }; return '<span class="av ' + (cls || '') + '" style="background:' + ui.esc(m.accent) + '">' + (m.avatar ? '<img alt="" src="' + ui.esc(m.avatar) + '">' : ui.esc((m.name || '?').slice(0, 1).toUpperCase())) + '</span>'; },
-    toast(msg, ms) { document.querySelectorAll('.toast').forEach(t => t.remove()); const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; const md = document.querySelector('.ov .md'), vwt = document.querySelector('.vw .top');
+    av(m, cls) { m = m || { name: '?', accent: '#888' }; return '<span class="av ' + (cls || '') + '" style="background:' + ui.esc(m.accent) + '">' + (m.id && IC.pix && IC.pix.get(m.id) ? IC.pix.img(m.id) : m.avatar ? '<img alt="" src="' + ui.esc(m.avatar) + '">' : ui.esc((m.name || '?').slice(0, 1).toUpperCase())) + '</span>'; },
+    toast(msg, ms, fn) { document.querySelectorAll('.toast').forEach(t => t.remove()); const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; if (fn) { t.classList.add('tapme'); t.tabIndex = 0; t.onclick = () => { t.remove(); fn(); }; t.textContent = msg + ' ›'; } const md = document.querySelector('.ov .md'), vwt = document.querySelector('.vw .top');
       if (md) md.insertBefore(t, md.querySelector('.x').nextSibling);
       else if (vwt) vwt.insertBefore(t, vwt.firstChild.nextSibling);
       else { let sl = document.getElementById('statusline'); if (!sl) { sl = document.createElement('div'); sl.id = 'statusline'; document.body.appendChild(sl); } sl.appendChild(t); document.body.classList.add('has-toast'); document.body.style.setProperty('--toast-h', t.offsetHeight + 'px'); }
@@ -60,24 +68,107 @@
     socials(m) { return '<div class="row wrap">' + SOC.filter(s => m.socials && m.socials[s[0]]).map(s => { const u = ui.socUrl(s[0], m.socials[s[0]]); return u ? '<a class="soc" href="' + ui.esc(u) + '" target="_blank" rel="noopener noreferrer" title="' + s[1] + ': ' + ui.esc(m.socials[s[0]]) + '" aria-label="' + s[1] + '">' + s[2] + '</a>' : '<span class="soc" title="' + s[1] + ': ' + ui.esc(m.socials[s[0]]) + '" aria-label="' + s[1] + ' ' + ui.esc(m.socials[s[0]]) + '">' + s[2] + '</span>'; }).join('') + '</div>'; },
     async profile(id) {
       const m = ui.mem(id); if (!m) return;
-      const [links, photos] = await Promise.all([D.links(), D.list('photos')]);
+      const [links, photos] = await Promise.all([IC.ext && IC.ext.friendLinks ? IC.ext.friendLinks() : D.links(), D.list('photos')]);
       const con = links.filter(l => l.includes(id)).map(l => ui.mem(l[0] === id ? l[1] : l[0])).filter(Boolean);
       const tagged = photos.filter(p => (p.tags || []).some(t => t.m === id) || p.by === id);
       ui.modal('<div class="row" style="padding-right:40px">' + ui.av(m, 'l') + '<div><h2 style="margin:0">' + ui.esc(m.name) + '</h2><div class="mut sm">@' + ui.esc(m.handle) + (m.role === 'admin' ? ' · <span style="color:var(--acc)">Admin</span>' : '') + '</div>' + (m.mood ? '<div class="sm" style="margin-top:4px">● ' + ui.esc(m.mood) + '</div>' : '') + '</div></div>' +
         (m.bio ? '<p>' + ui.fmt(m.bio) + '</p>' : '') + ui.socials(m) +
-        (con.length ? '<div class="sec" style="margin-top:14px">Connections</div><div class="row wrap">' + con.map(c => '<a class="chip mention" href="#" data-m="' + c.id + '">@' + ui.esc(c.handle) + '</a>').join('') + '</div>' : '') +
+        '<div id="pa"></div>' + (con.length ? '<div class="sec" style="margin-top:14px">' + IC.fw().P + '</div><div class="row wrap">' + con.map(c => '<a class="chip mention" href="#" data-m="' + c.id + '">@' + ui.esc(c.handle) + '</a>').join('') + '</div>' : '') +
         '<div class="sec" style="margin-top:14px">In ' + tagged.length + ' photo' + (tagged.length === 1 ? '' : 's') + '</div><div class="row wrap" id="pt"></div>' +
         (id === ui.me.id ? '<button class="btn g" id="ed" style="margin-top:14px">Edit my profile</button>' : ''), async (md, close) => {
           const pt = md.querySelector('#pt');
           for (const [i, p] of tagged.slice(0, 8).entries()) { const im = document.createElement('img'); im.alt = p.caption || 'Photo'; im.style.cssText = 'width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:zoom-in'; im.src = await IC.photos.photoUrl(p, 'thumb'); im.onclick = () => { close(); IC.photos.viewer(tagged, i); }; pt.appendChild(im); }
           const ed = md.querySelector('#ed'); if (ed) ed.onclick = () => { close(); go('me'); };
+          profileActions(md.querySelector('#pa'), m, links, close).catch(e => { md.querySelector('#pa').textContent = ''; });
+          playerCard(m).then(h => { const pc = md.querySelector('#pa'); if (h && pc && pc.isConnected) pc.insertAdjacentHTML('afterend', h); }).catch(() => { });
         });
     }
   };
+  // ---------- profile: message, game invite, shared journal, friends of friends ----------
+  const linked = (ls, x, y) => ls.some(l => (l[0] === x && l[1] === y) || (l[0] === y && l[1] === x));
+  // Player card: pixel avatar + per-game record. Rows come from the server (RLS: only people you are connected to).
+  const GK = { kingsfall: 'Kingsfall', depth: 'Depth Charge', crawl: 'Lantern Crawl', critter: 'Bramble League' };
+  async function playerCard(m) {
+    const rows = (await IC.pix.stats().catch(() => [])).filter(r => r.member === m.id);
+    const sp = IC.pix.get(m.id), tot = rows.reduce((a, r) => a + r.played, 0), w = rows.reduce((a, r) => a + r.wins, 0);
+    if (!sp && !rows.length) return '';
+    return '<div class="card pcard row" style="margin-top:12px;gap:12px">' + (sp ? '<img class="pxav lg" alt="Pixel avatar of ' + ui.esc(m.name) + '" src="' + IC.pix.url(sp) + '">' : '') + '<div style="flex:1;min-width:0"><b>Game record</b> <span class="xs mut">' + tot + ' played · ' + w + ' wins</span>' +
+      (rows.length ? rows.map(r => '<div class="row xs"><span style="flex:1">' + GK[r.game] + '</span><span>' + (r.game === 'crawl' ? 'floor ' + r.best : r.wins + 'W ' + r.losses + 'L' + (r.draws ? ' ' + r.draws + 'D' : '')) + '</span></div>').join('') : '<div class="xs mut">No finished games yet.</div>') + '</div></div>';
+  }
+  async function profileActions(pa, m, links, close) {
+    const X = IC.ext, me = ui.me.id, F = IC.fw(), social = await X.ready('social').catch(() => false);
+    if (m.id === me) {
+      if (!social) { pa.innerHTML = '<div class="xs mut" style="margin-top:10px">Sharing your ' + F.p + ' list is coming soon.</div>'; return; }
+      const on = await X.share();
+      pa.innerHTML = '<label class="row tgl" style="margin-top:12px"><input type="checkbox" id="shf"' + (on ? ' checked' : '') + '><span>Let my ' + F.p + ' see my other ' + F.p + '</span></label><div class="xs mut">They can look, but they can only message or play together after you approve an introduction.</div>';
+      pa.querySelector('#shf').onchange = async e => { await X.share(e.target.checked); ui.toast(e.target.checked ? 'Your ' + F.p + ' can now see each other.' : 'Your ' + F.p + ' list is private again.'); };
+      const kc = await X.keepCover().catch(() => null);
+      if (kc !== null) { pa.insertAdjacentHTML('beforeend', '<label class="row tgl" style="margin-top:10px"><input type="checkbox" id="kcv"' + (kc ? ' checked' : '') + '><span>Keep my cover name for everyone</span></label><div class="xs mut">People you are not connected to only ever see your handle <b>@' + ui.esc(m.handle) + '</b>. Tick this to show your handle to your ' + F.p + ' too.</div>'); pa.querySelector('#kcv').onchange = async e => { try { await X.keepCover(e.target.checked); ui.toast(e.target.checked ? 'Everyone sees your cover name now.' : 'Your ' + F.p + ' see your real name again.'); } catch (er) { e.target.checked = !e.target.checked; ui.toast(er.message); } }; }
+      return;
+    }
+    const [reach, entries] = await Promise.all([X.canReach(m.id), IC.diary.all ? IC.diary.all() : []]);
+    const shared = (entries || []).filter(e => e.owner === m.id && e.status === 'published' && IC.diary.canRead(e, ui.me) && e.visibility !== 'private');
+    const fr = linked(links, me, m.id);
+    let h = (m.cover ? '<div class="xs mut" style="margin-top:10px">🕶 Cover name. Their real name shows once you are connected (and they share it).</div>' : '') + '<div class="row wrap pacts" style="margin-top:12px">';
+    if (reach) h += '<button class="btn s" data-a="dm">Message</button><button class="btn g s" data-a="game">Invite to a game</button>';
+    h += '<button class="btn g s" data-a="jr"' + (shared.length ? '' : ' disabled') + '>' + IC.jname() + ' (' + shared.length + ')</button>';
+    let reqs = [], intros = [];
+    if (social) [reqs, intros] = await Promise.all([X.friendReqs(), X.intros()]);
+    if (social && !fr && reach) { const out = reqs.some(r => r.from === me && r.to === m.id), inc = reqs.some(r => r.from === m.id && r.to === me); h += '<button class="btn g s" data-a="fr"' + (out ? ' disabled' : '') + '>' + (inc ? 'Accept as ' + F.s : out ? 'Request sent' : 'Add as ' + F.s) + '</button>'; }
+    if (fr) h += '<span class="chip on">✓ ' + F.s.charAt(0).toUpperCase() + F.s.slice(1) + '</span>';
+    h += '</div>';
+    if (!reach) {
+      const via = links.filter(l => l.includes(m.id)).map(l => l[0] === m.id ? l[1] : l[0]).filter(v => v !== me && linked(links, me, v));
+      const pend = intros.filter(i => i.requester === me && i.target === m.id && i.status === 'pending');
+      h += '<div class="card intro"><b>Not connected yet</b><div class="xs mut">You can look, but you can only message or play together once a mutual ' + F.s + ' introduces you.</div>' +
+        (pend.length ? '<div class="sm" style="margin-top:6px">Waiting for @' + ui.esc((ui.mem(pend[0].via) || {}).handle || '?') + ' to approve your introduction.</div>' :
+        via.length ? '<div class="row wrap" style="margin-top:6px">' + via.map(v => '<button class="btn s" data-via="' + v + '">Ask @' + ui.esc((ui.mem(v) || {}).handle || '?') + ' to introduce you</button>').join('') + '</div>' : '<div class="xs mut" style="margin-top:6px">No mutual ' + F.s + ' shares their list with you yet.</div>') + '</div>';
+    }
+    pa.innerHTML = h;
+    const on = (a, fn) => { const b = pa.querySelector('[data-a=' + a + ']'); if (b) b.onclick = fn; };
+    on('dm', () => { close(); IC.dmPeer = m.id; go('dm'); });
+    on('game', () => { close(); ui.modal('<h2>Invite ' + ui.esc(m.name) + '</h2><div class="list">' + Object.entries(IC.games.KINDS).filter(([k]) => k !== 'critter').map(([k, v]) => '<div class="it"><div style="flex:1"><b>' + v.name + '</b><div class="xs mut">' + v.ds + '</div></div><button class="btn s" data-k="' + k + '">Invite</button></div>').join('') + '<div class="it"><div style="flex:1"><b>Bramble League duel</b><div class="xs mut">Challenge them with your creature team</div></div><button class="btn s" data-k="critter">Open</button></div></div>', (md2, close2) => md2.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { close2(); if (b.dataset.k === 'critter') go('critters'); else IC.games.newGame(b.dataset.k, { with: m.id }); })); });
+    on('jr', () => { close(); IC.diary.st.scope = shared.some(e => e.visibility === 'chosen') ? 'shared' : 'all'; IC.diary.st.owner = m.id; go('diary'); });
+    on('fr', async () => { try { const r = await X.friendAdd(m.id); ui.toast(r === 'friends' ? 'You are now ' + F.p + '!' : 'Request sent.'); close(); ui.profile(m.id); } catch (e) { ui.toast(e.message); } });
+    pa.querySelectorAll('[data-via]').forEach(b => b.onclick = async () => { try { await X.introRequest(m.id, b.dataset.via, ''); ui.toast('Asked. You will get a note when it is approved.'); close(); ui.profile(m.id); } catch (e) { ui.toast(e.message); } });
+  }
+
+  // ---------- notifications: each one opens the right place ----------
+  const NB = IC.notes = {
+    items: [],
+    async collect() {
+      if (!ui.me || ui.me.status !== 'approved') return [];
+      const X = IC.ext, me = ui.me.id, out = [], F = IC.fw(), nm = id => ui.esc((ui.mem(id) || {}).name || 'Someone');
+      try { if (await X.ready('games')) { const gs = await X.games(); for (const g of gs) { const k = IC.games.KINDS[g.kind].name; if (g.status === 'active' && g.turn === me) out.push({ t: 'Your move in ' + ui.esc(g.title || k), go: () => { IC.games.cur = g.id; go('game'); } }); else if (g.status === 'open' && !g.players.includes(me) && g.invited.includes(me)) out.push({ t: nm(g.by) + ' invited you to ' + k, go: () => { IC.games.cur = g.id; go('game'); } }); } } } catch (e) { }
+      try { if (await X.ready('social')) {
+        const [intros, reqs, th] = await Promise.all([X.intros(), X.friendReqs(), X.dmThreads()]);
+        intros.filter(i => i.via === me && i.status === 'pending').forEach(i => out.push({ t: nm(i.requester) + ' would like an introduction to ' + nm(i.target), acts: [['Approve', async () => { await X.introReview(i.id, true); }], ['Decline', async () => { await X.introReview(i.id, false); }]] }));
+        const seenI = JSON.parse(localStorage.getItem('ic.introSeen.' + me) || '[]');
+        intros.filter(i => i.requester === me && i.status === 'approved' && !seenI.includes(i.id)).forEach(i => out.push({ t: nm(i.via) + ' introduced you to ' + nm(i.target), go: () => { localStorage.setItem('ic.introSeen.' + me, JSON.stringify(seenI.concat(i.id))); ui.profile(i.target); } }));
+        reqs.filter(r => r.to === me).forEach(r => out.push({ t: nm(r.from) + ' wants to add you as a ' + F.s, acts: [['Accept', async () => { await X.friendAdd(r.from); }], ['Not now', async () => { await X.friendCancel(r.from); }]] }));
+        const rd = JSON.parse(localStorage.getItem('ic.dmread.' + me) || '{}');
+        th.filter(t => t.last.by !== me && t.last.at > (rd[t.peer] || 0)).forEach(t => out.push({ t: 'New message from ' + nm(t.peer), go: () => { IC.dmPeer = t.peer; go('dm'); } }));
+      } } catch (e) { }
+      if (ui.me.role === 'admin') {
+        ui.members.filter(m => m.status === 'pending').forEach(m => out.push({ t: nm(m.id) + ' is waiting for approval', go: () => go('admin') }));
+        try { if (await X.ready('circles')) (await X.circles()).filter(c => c.status === 'pending').forEach(c => out.push({ t: IC.gw().S + ' request: ' + ui.esc(c.name), go: () => go('circles') })); } catch (e) { }
+      }
+      return out;
+    },
+    async refresh() { const b = document.querySelector('#nb'); if (!b) return; NB.items = await NB.collect(); const n = NB.items.length; b.innerHTML = svg('bell') + (n ? '<span class="badge">' + (n > 9 ? '9+' : n) + '</span>' : ''); b.setAttribute('aria-label', n ? n + ' notifications' : 'Notifications'); },
+    async open() {
+      await NB.refresh();
+      ui.modal('<h2>Notifications</h2><div class="list nlist">' + (NB.items.map((it, i) => '<div class="it"><div style="flex:1" class="sm">' + it.t + '</div>' + (it.go ? '<button class="btn s" data-go="' + i + '">Open</button>' : '') + (it.acts || []).map((a, j) => '<button class="btn ' + (j ? 'g ' : '') + 's" data-act="' + i + ':' + j + '">' + a[0] + '</button>').join('') + '</div>').join('') || '<div class="mut sm">You are all caught up.</div>') + '</div>', (md, close) => {
+        md.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { close(); NB.items[+b.dataset.go].go(); });
+        md.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => { const [i, j] = b.dataset.act.split(':').map(Number); try { await NB.items[i].acts[j][1](); ui.toast('Done'); } catch (e) { ui.toast(e.message); } close(); NB.open(); });
+      });
+    }
+  };
+
   document.addEventListener('click', e => { const t = e.target.closest('.btn,.chip,.ib'); if (t && !t.closest('.tabs') && IC.sound) IC.sound.play('tap'); }, true);
   document.addEventListener('click', e => { const a = e.target.closest('.mention'); if (!a || a.closest('.vw')) return; e.preventDefault(); ui.profile(a.dataset.m); });
 
-  async function refresh() { const s = await D.session(); if (!s) { ui.members = []; ui.albums = []; ui.me = null; return; } [ui.members, ui.albums] = await Promise.all([D.members(), D.list('albums')]); ui.me = ui.mem(s.id) || null; return freshStars(); }
+  async function refresh() { const s = await D.session(); if (!s) { ui.members = []; ui.albums = []; ui.me = null; return; } [ui.members, ui.albums] = await Promise.all([D.members().then(ms => IC.ext.mask(ms)), D.list('albums'), IC.pix.load().catch(() => null)]); ui.me = ui.mem(s.id) || null; return freshStars(); }
   // ---------- New-member fanfare: every online member hears it and watches the new star appear ----------
   function freshStars() {
     if (!ui.me || ui.me.status !== 'approved') return null;
@@ -92,16 +183,16 @@
     const m = ui.mem(id); if (!m) return;
     IC._born = { id, played: IC.sound ? IC.sound.fanfare() : false };
     const a = document.activeElement, typing = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value;
-    if (typing || document.querySelector('.ov')) { ui.toast('★ ' + m.name + ' just joined The Inner Circle! Open the Star Chart to see their star.', 6000); return; }
+    if (typing || document.querySelector('.ov')) { ui.toast('★ ' + m.name + ' just joined The Inner Circle! Tap to see their star.', 7000, () => go('chart')); return; }
     go('chart');
   }
   IC.celebrate = celebrate;
   let watchT = null;
   function watch() {
     clearInterval(watchT);
-    const tick = async () => { if (!ui.me || document.hidden) return; try { ui.members = await D.members(); const f = freshStars(); if (f) celebrate(f); } catch (e) { } };
-    watchT = setInterval(tick, D.mode === 'demo' ? 60000 : 20000);
-    if (D.lobby) D.lobby(k => { if (k === 'join') tick(); window.dispatchEvent(new CustomEvent('ic:nudge', { detail: k })); });
+    const tick = async () => { if (!ui.me || document.hidden) return; try { ui.members = await IC.ext.mask(await D.members()); const f = freshStars(); if (f) celebrate(f); } catch (e) { } };
+    watchT = setInterval(() => { tick(); NB.refresh(); }, D.mode === 'demo' ? 60000 : 20000);
+    if (D.lobby) D.lobby(k => { if (k === 'join') tick(); else NB.refresh(); window.dispatchEvent(new CustomEvent('ic:nudge', { detail: k })); });
   }
 
   // ---------- Door ----------
@@ -185,23 +276,27 @@
 
   // ---------- Shell ----------
   let cur = 'chart', chart = null;
-  const TABS = [['chart', 'Chart'], ['feed', 'Feed'], ['photos', 'Photos'], ['diary', 'Diary'], ['chat', 'Chat'], ['ask', 'Ask'], ['play', 'Play'], ['more', 'More']];
+  const TABS = [['chart', 'Chart'], ['feed', 'Feed'], ['photos', 'Photos'], ['diary', 'Journal'], ['chat', 'Chat'], ['ask', 'Ask'], ['play', 'Play'], ['more', 'More']];
   function shell() {
-    app.innerHTML = '<header class="hdr"><div class="brand" style="color:var(--acc)">' + svg('logo') + '<span>The Inner Circle</span></div>' + (D.mode === 'demo' ? '<span class="pill" title="Demo mode: data stays in this browser">DEMO</span>' : '') + '<span class="sp"></span><button class="ib" id="mu" aria-label="Sound" title="Sound on/off"></button><button class="ib" id="tb" aria-label="Themes" title="Themes">' + svg('theme') + '</button><button class="ib" id="pb" aria-label="My profile">' + ui.av(ui.me) + '</button></header>' +
+    app.innerHTML = '<header class="hdr"><div class="brand" style="color:var(--acc)">' + svg('logo') + '<span>The Inner Circle</span></div>' + (D.mode === 'demo' ? '<span class="pill" title="Demo mode: data stays in this browser">DEMO</span>' : '') + '<span class="sp"></span><button class="ib" id="nb" aria-label="Notifications" title="Notifications"></button><button class="ib" id="mu" aria-label="Sound" title="Sound on/off"></button><button class="ib" id="tb" aria-label="Themes" title="Themes">' + svg('theme') + '</button><button class="ib" id="pb" aria-label="My profile">' + ui.av(ui.me) + '</button></header>' +
       '<main id="main"></main><nav class="tabs">' + TABS.map(t => '<button class="tab" data-v="' + t[0] + '">' + svg(t[0]) + '<span>' + t[1] + '</span></button>').join('') + '</nav>';
     app.querySelectorAll('.tab').forEach(b => b.onclick = () => go(b.dataset.v));
     app.querySelector('#tb').onclick = themes;
     const mu = app.querySelector('#mu'), mui = () => { const off = IC.sound.muted(); mu.innerHTML = svg(off ? 'mute' : 'snd'); mu.setAttribute('aria-pressed', String(!off)); mu.title = off ? 'Sound is off' : 'Sound is on'; };
     mui(); mu.onclick = () => { IC.sound.toggle(); mui(); ui.toast(IC.sound.muted() ? 'Sound off' : 'Sound on'); };
     app.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => IC.sound.play('nav')));
+    app.querySelector('#nb').onclick = () => NB.open(); NB.refresh();
     watch();
     app.querySelector('#pb').onclick = () => ui.profile(ui.me.id);
   }
   async function go(v) {
     cur = v; window.__icCur = v; const born = await refresh(); if (!ui.me) return door();
     if (born) { IC._born = { id: born, played: IC.sound ? IC.sound.fanfare() : false }; v = cur = 'chart'; }
-    app.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.v === v || (v === 'me' || v === 'admin' || v === 'circles' || v === 'circle') && b.dataset.v === 'more' || v === 'diaryedit' && b.dataset.v === 'diary' || (v === 'game' || v === 'critters') && b.dataset.v === 'play'));
+    app.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.v === v || (v === 'me' || v === 'admin' || v === 'circles' || v === 'circle') && b.dataset.v === 'more' || v === 'diaryedit' && b.dataset.v === 'diary' || v === 'dm' && b.dataset.v === 'chat' || (v === 'game' || v === 'critters') && b.dataset.v === 'play'));
     const pb = app.querySelector('#pb'); if (pb) pb.innerHTML = ui.av(ui.me);
+    const dt = app.querySelector('.tab[data-v=diary] span'); if (dt) dt.textContent = IC.jname();
+    const ct = app.querySelector('.tab[data-v=chart] span'); if (ct) ct.textContent = IC.gw().tab;
+    IC.notes && IC.notes.refresh();
     if (chart) { chart.destroy(); chart = null; }
     IC.scene.warp(); scrollTo(0, 0);
     const main = app.querySelector('#main'); main.className = v === 'photos' || v === 'diary' || v === 'play' ? 'wide' : '';
@@ -212,7 +307,7 @@
   V.chart = async main => {
     const links = await D.links(); const act = ui.members.filter(m => m.status === 'approved');
     const born = IC._born && ui.mem(IC._born.id); const bornInfo = IC._born; IC._born = null;
-    main.innerHTML = '<div class="view">' + (born ? '<div class="card newstar" role="status"><div style="flex:1"><b>★ New star in the circle!</b><div class="sm">Welcome, ' + ui.esc(born.name) + '. Everyone online is watching your star light up.</div></div>' + (bornInfo.played ? '' : '<button class="btn s" id="ff">▶ Fanfare</button>') + '</div>' : '') + '<div class="row"><div style="flex:1"><h1>Star Chart</h1><div class="mut sm">' + act.length + ' agents in the circle · tap a star to fly there</div></div><button class="btn g s" id="hm">Center</button></div><div class="chart" id="ch" style="margin-top:10px"><div class="hint">Drag to move · pinch to zoom</div></div>' +
+    main.innerHTML = '<div class="view">' + (born ? '<div class="card newstar" role="status"><div style="flex:1"><b>★ New star in the circle!</b><div class="sm">Welcome, ' + ui.esc(born.name) + '. Everyone online is watching your star light up.</div></div>' + (bornInfo.played ? '' : '<button class="btn s" id="ff">▶ Fanfare</button>') + '</div>' : '') + '<div class="row"><div style="flex:1"><h1>' + IC.gw().chart + '</h1><div class="mut sm">' + act.length + ' agents in the circle · tap a star to fly there</div></div><button class="btn g s" id="hm">Center</button></div><div class="chart" id="ch" style="margin-top:10px"><div class="hint">Drag to move · pinch to zoom</div></div>' +
       '<div class="row wrap" style="margin-top:10px">' + act.map(m => '<a class="chip mention" href="#" data-m="' + m.id + '">' + ui.esc(m.name) + '</a>').join('') + '</div>' + ui.footer() + '</div>';
     chart = IC.scene.starChart(main.querySelector('#ch'), ui.members, links, m => ui.profile(m.id), born ? { born: born.id } : null);
     const ff = main.querySelector('#ff'); if (ff) ff.onclick = () => { if (IC.sound.muted()) IC.sound.setMuted(false); if (IC.sound.fanfare()) ff.remove(); };
@@ -283,10 +378,32 @@
   V.diary = main => IC.diary.view(main);
   V.diaryedit = main => IC.diary.edit(main);
 
+  V.dm = async main => {
+    const X = IC.ext, me = ui.me.id, peer = IC.dmPeer, F = IC.fw();
+    if (!(await X.ready('social').catch(() => false))) { main.innerHTML = '<div class="view"><h1>Messages</h1><div class="card soon"><b>Direct messages are coming soon.</b><div class="sm mut">They switch on after a database update.</div></div><button class="btn g" id="bk">← Chat Room</button>' + ui.footer() + '</div>'; main.querySelector('#bk').onclick = () => go('chat'); return; }
+    if (!peer || !ui.mem(peer)) {
+      const th = await X.dmThreads(); const rd = JSON.parse(localStorage.getItem('ic.dmread.' + me) || '{}');
+      main.innerHTML = '<div class="view"><div class="row"><button class="btn g s" id="bk">← Chat Room</button></div><h1 style="margin-top:10px">Messages</h1><div class="card"><div class="list">' + (th.map(t => { const u = ui.mem(t.peer) || { name: '?' }; return '<div class="it tap" data-p="' + t.peer + '">' + ui.av(u) + '<div style="flex:1;min-width:0"><b>' + ui.esc(u.name) + '</b><div class="xs mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + ui.esc(t.last.text) + '</div></div>' + (t.last.by !== me && t.last.at > (rd[t.peer] || 0) ? '<span class="pill">NEW</span>' : '') + '<span class="xs mut">' + ui.ago(t.last.at) + '</span></div>'; }).join('') || '<div class="mut sm">No messages yet. Open someone\'s profile and tap Message.</div>') + '</div></div><div class="sec">Start a conversation</div><div class="row wrap">' + ui.members.filter(m => m.status === 'approved' && m.id !== me).map(m => '<a class="chip mention" href="#" data-m="' + m.id + '">@' + ui.esc(m.handle) + '</a>').join('') + '</div>' + ui.footer() + '</div>';
+      main.querySelector('#bk').onclick = () => go('chat'); main.querySelectorAll('[data-p]').forEach(r => r.onclick = () => { IC.dmPeer = r.dataset.p; V.dm(main); });
+      return;
+    }
+    const u = ui.mem(peer), [msgs, reach] = await Promise.all([X.dms(peer), X.canReach(peer)]);
+    const rd = JSON.parse(localStorage.getItem('ic.dmread.' + me) || '{}'); rd[peer] = Date.now(); localStorage.setItem('ic.dmread.' + me, JSON.stringify(rd));
+    main.innerHTML = '<div class="view chatbox"><div class="row"><button class="btn g s" id="bk">← Messages</button><span class="sp"></span><a class="btn g s mention" href="#" data-m="' + peer + '" style="text-decoration:none">Profile</a></div><h1 style="margin-top:8px">' + ui.esc(u.name) + '</h1><div class="msgs" id="ms" aria-live="polite">' + (msgs.map(x => { const w = ui.mem(x.by) || { name: '?', accent: '#666' }; return '<div class="msg' + (x.by === me ? ' me' : '') + '">' + ui.av(w) + '<div class="bub"><div class="who">' + ui.esc(w.name) + ' · ' + ui.ago(x.at) + '</div>' + ui.fmt(x.text) + '</div></div>'; }).join('') || '<div class="mut sm">Say hi.</div>') + '</div>' +
+      (reach ? '<div class="send"><input type="text" id="ci" placeholder="Message ' + ui.esc(u.name) + '" aria-label="Message" maxlength="2000"><button class="btn" id="cs">Send</button></div>' : '<div class="card intro sm">You are not connected with ' + ui.esc(u.name) + ' yet. Ask a mutual ' + F.s + ' to introduce you from their profile.</div>') + '</div>';
+    const ms = main.querySelector('#ms'); ms.scrollTop = ms.scrollHeight;
+    main.querySelector('#bk').onclick = () => { IC.dmPeer = null; V.dm(main); };
+    const ci = main.querySelector('#ci');
+    if (ci) { const s = async () => { const v = ci.value.trim(); if (!v) return; try { await X.dmSend(peer, v); await V.dm(main); main.querySelector('#ci').focus(); } catch (e) { ui.toast(e.message); } }; main.querySelector('#cs').onclick = s; ci.onkeydown = e => e.key === 'Enter' && s(); }
+    clearInterval(V._dmPoll);
+    if (D.mode !== 'demo') V._dmPoll = setInterval(async () => { if (cur !== 'dm' || IC.dmPeer !== peer || !document.body.contains(ms)) return clearInterval(V._dmPoll); const n = await X.dms(peer); if (n.length !== msgs.length) { const i = main.querySelector('#ci'), v = i ? i.value : '', f = i && document.activeElement === i; await V.dm(main); const j = main.querySelector('#ci'); if (j) { j.value = v; if (f) j.focus(); } } }, 5000);
+  };
+
   V.chat = async main => {
     const msgs = (await D.list('chat')).sort((a, b) => a.at - b.at);
-    main.innerHTML = '<div class="view chatbox"><h1>Chat Room</h1><div class="msgs" id="ms" aria-live="polite">' + msgs.map(m => { const u = ui.mem(m.by) || { name: '?', accent: '#666' }; return '<div class="msg' + (m.by === ui.me.id ? ' me' : '') + '">' + ui.av(u) + '<div class="bub"><div class="who">' + ui.esc(u.name) + ' · ' + ui.ago(m.at) + '</div>' + ui.fmt(m.text) + '</div></div>'; }).join('') + ui.footer() + '</div><div class="send"><input type="text" id="ci" placeholder="Message the circle" aria-label="Message" maxlength="1000"><button class="btn" id="cs">Send</button></div></div>';
+    main.innerHTML = '<div class="view chatbox"><div class="row"><h1 style="flex:1">Chat Room</h1><button class="btn g s" id="dmb">Messages</button></div><div class="msgs" id="ms" aria-live="polite">' + msgs.map(m => { const u = ui.mem(m.by) || { name: '?', accent: '#666' }; return '<div class="msg' + (m.by === ui.me.id ? ' me' : '') + '">' + ui.av(u) + '<div class="bub"><div class="who">' + ui.esc(u.name) + ' · ' + ui.ago(m.at) + '</div>' + ui.fmt(m.text) + '</div></div>'; }).join('') + ui.footer() + '</div><div class="send"><input type="text" id="ci" placeholder="Message the circle" aria-label="Message" maxlength="1000"><button class="btn" id="cs">Send</button></div></div>';
     const ms = main.querySelector('#ms'); ms.scrollTop = ms.scrollHeight;
+    main.querySelector('#dmb').onclick = () => { IC.dmPeer = null; go('dm'); };
     const s = async () => { const i = main.querySelector('#ci'); const v = i.value.trim(); if (!v) return; await D.put('chat', { id: IC.uid(), by: ui.me.id, text: v, at: Date.now() }); await V.chat(main); main.querySelector('#ci').focus(); };
     main.querySelector('#cs').onclick = s; main.querySelector('#ci').onkeydown = e => e.key === 'Enter' && s();
     clearInterval(V._chatPoll);
@@ -319,7 +436,7 @@
     main.innerHTML = '<div class="view"><h1>Command</h1><div class="card row">' + ui.av(me, 'l') + '<div style="flex:1"><h2 style="margin:0">' + ui.esc(me.name) + '</h2><div class="mut sm">@' + ui.esc(me.handle) + (me.role === 'admin' ? ' · Admin' : '') + '</div></div><button class="btn g s" data-go="me">Edit</button></div>' +
       '<div class="card list">' +
       '<div class="it"><div style="flex:1"><b>Theme worlds</b><div class="xs mut">' + IC.scene.THEMES.length + ' worlds to travel</div></div><button class="btn g s" id="th">Open</button></div>' +
-      '<div class="it"><div style="flex:1"><b>Circles</b><div class="xs mut">Your own invite-only groups</div></div><button class="btn g s" data-go="circles">Open</button></div>' +
+      '<div class="it"><div style="flex:1"><b>' + IC.gw().G + '</b><div class="xs mut">Your own invite-only groups</div></div><button class="btn g s" data-go="circles">Open</button></div>' +
       '<div class="it"><div style="flex:1"><b>Sound effects</b><div class="xs mut">Each theme world has its own sounds</div></div><button class="btn g s" id="sx">' + (IC.sound.muted() ? 'Turn on' : 'Turn off') + '</button></div>' +
       '<div class="it"><div style="flex:1"><b>Add to home screen</b><div class="xs mut">Install The Inner Circle like an app</div></div><button class="btn g s" id="ih">How</button></div>' +
       '<div class="it"><div style="flex:1"><b>Voice on Discord</b><div class="xs mut">' + (C.discord.inviteUrl ? 'Private server ready' : 'Not set up yet') + '</div></div><button class="btn g s" id="vc">Open</button></div>' +
@@ -340,7 +457,7 @@
     ui.modal('<h2>Add to home screen</h2><div class="row" style="gap:14px;align-items:flex-start"><img src="img/icon-192.png" alt="" width="72" height="72" style="border-radius:16px"><div class="sm"><p style="margin-top:0"><b>iPhone (Safari):</b> tap the Share button, then <b>Add to Home Screen</b>.</p><p><b>Android (Chrome):</b> tap the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>.</p></div></div>');
   }
   function privacy() {
-    if (D.mode === 'supabase') return ui.modal('<h2>Privacy</h2><p class="sm">The Inner Circle is members only. Every member was invited with a single-use code and approved by the admin. The server only lets approved members read posts, photos, chat, questions and the member list.</p><p class="sm">Diary entries are checked by the server too: private entries are visible only to you, shared entries only to the members you choose, and all-member entries to approved members.</p><p class="sm">Photos and videos are stored in a private bucket and opened with short-lived links. No analytics, no trackers, no ads. YouTube videos load only when you tap them.</p>');
+    if (D.mode === 'supabase') return ui.modal('<h2>Privacy</h2><p class="sm">The Inner Circle is members only. Every member was invited with a single-use code and approved by the admin. The server only lets approved members read posts, photos, chat, questions and the member list.</p><p class="sm">' + IC.jname() + ' entries are checked by the server too: private entries are visible only to you, shared entries only to the members you choose, and all-member entries to approved members.</p><p class="sm">Photos and videos are stored in a private bucket and opened with short-lived links. No analytics, no trackers, no ads. YouTube videos load only when you tap them.</p>');
     ui.modal('<h2>Privacy & demo mode</h2><p class="sm">This first version runs in <b>demo mode</b>. Everything you post, upload or change is saved only in this browser on this device (local storage and IndexedDB). Nothing goes to a server, and other members cannot see it yet.</p><p class="sm">The website itself is publicly reachable, so it is <b>not locked down yet</b>. Real member-only access arrives when a private backend is connected and enforces it.</p><p class="sm">No analytics, no trackers, no ads. YouTube videos load only when you tap them.</p>');
   }
   function voice() {
@@ -358,7 +475,7 @@
   V.me = async main => {
     const m = JSON.parse(JSON.stringify(ui.me)); m.socials = m.socials || {};
     const SW = ['#f2c14e', '#ff5f7e', '#c79bff', '#7fe0a8', '#9ad1ff', '#ffb347', '#86ecff', '#ff6fb5'];
-    main.innerHTML = '<div class="view"><h1>My Profile</h1><div class="card col"><div class="row">' + '<span id="avp">' + ui.av(m, 'l') + '</span><div class="col"><button class="btn g s" id="avb">Change photo</button>' + (m.avatar ? '<button class="btn g s" id="avr">Remove photo</button>' : '') + '</div><input type="file" id="avf" accept="image/*" hidden></div>' +
+    main.innerHTML = '<div class="view"><h1>My Profile</h1><div class="card row" style="gap:12px"><img class="pxav lg" alt="Your pixel avatar" src="' + IC.pix.url(IC.pix.spec(m.id)) + '"><div style="flex:1;min-width:0"><b>Pixel avatar</b><div class="xs mut">' + (IC.pix.get(m.id) ? 'Shown next to your name everywhere, on every theme.' : 'Make a little pixel you. It shows next to your name everywhere, on every theme.') + ' Win games to unlock gear.</div></div><button class="btn s" id="pxb">' + (IC.pix.get(m.id) ? 'Edit' : 'Create') + '</button></div><div class="card col"><div class="row">' + '<span id="avp">' + ui.av(m, 'l') + '</span><div class="col"><button class="btn g s" id="avb">Change photo</button>' + (m.avatar ? '<button class="btn g s" id="avr">Remove photo</button>' : '') + '</div><input type="file" id="avf" accept="image/*" hidden></div>' +
       '<label for="nm">Display name</label><input type="text" id="nm" maxlength="30" value="' + ui.esc(m.name) + '">' +
       '<label for="hd">Handle (for @mentions)</label><input type="text" id="hd" maxlength="24" value="' + ui.esc(m.handle) + '">' +
       '<label for="md">Status</label><input type="text" id="md" maxlength="40" value="' + ui.esc(m.mood || '') + '">' +
@@ -369,6 +486,7 @@
       '<div class="row"><button class="btn g" id="cn">Cancel</button><span class="sp"></span><button class="btn" id="sv">Save profile</button></div>' + ui.footer() + '</div>';
     const $ = s => main.querySelector(s);
     $('#avb').onclick = () => $('#avf').click();
+    $('#pxb').onclick = () => IC.pix.ok ? IC.pix.editor() : ui.toast('Pixel avatars switch on after a database update.');
     $('#avf').onchange = async e => { const f = e.target.files[0]; if (!f) return; const r = await IC.photos.compress(f, 256, 0.8); m.avatar = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(r.blob); }); $('#avp').innerHTML = ui.av(m, 'l'); };
     if ($('#avr')) $('#avr').onclick = () => { delete m.avatar; $('#avp').innerHTML = ui.av(m, 'l'); };
     main.querySelectorAll('#sw [data-c]').forEach(b => b.onclick = () => { m.accent = b.dataset.c; main.querySelectorAll('#sw .chip').forEach(x => x.classList.toggle('on', x === b)); $('#avp').innerHTML = ui.av(m, 'l'); });

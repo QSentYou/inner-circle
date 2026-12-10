@@ -12,7 +12,7 @@
   const L = {
     async ready() { return true; },
     async circles() { const me = await meId(); const cm = load('cm', []); return load('circles', []).filter(c => isAdmin(me) || c.owner === me || cm.some(x => x.circle === c.id && x.member === me && c.status === 'approved')); },
-    async requestCircle(o) { const me = await meId(); const cs = load('circles', []); if (cs.filter(c => c.owner === me && c.status === 'pending').length >= 3) fail('You already have 3 requests waiting.'); cs.unshift({ id: 'c-' + IC.uid(), name: o.name, about: o.about || '', intro: o.intro || {}, owner: me, status: 'pending', note: '', at: Date.now() }); save('circles', cs); },
+    async requestCircle(o) { const me = await meId(); const cs = load('circles', []); if (cs.filter(c => c.owner === me && c.status === 'pending').length >= 3) fail('You already have 3 requests waiting.'); cs.unshift({ id: 'c-' + IC.uid(), name: o.name, about: o.about || '', intro: o.intro || {}, type: o.type || 'Friends', owner: me, status: 'pending', note: '', at: Date.now() }); save('circles', cs); },
     async reviewCircle(id, ok, note) { const me = await meId(); if (!isAdmin(me)) fail('admin only'); const cs = load('circles', []); const c = cs.find(x => x.id === id && x.status === 'pending'); if (!c) fail('not found'); c.status = ok ? 'approved' : 'declined'; c.note = note || ''; save('circles', cs); if (ok) { const cm = load('cm', []); cm.push({ circle: id, member: c.owner, role: 'owner', at: Date.now() }); save('cm', cm); } },
     async circleInvite(cid) { const me = await meId(); const c = load('circles', []).find(x => x.id === cid); if (!c || c.owner !== me || c.status !== 'approved') fail('circle owner only'); const k = code8('C-'); const ci = load('ci', []); ci.unshift({ code: k, circle: cid, state: 'active', at: Date.now() }); save('ci', ci); return k; },
     async circleCodes(cid) { return load('ci', []).filter(x => x.circle === cid); },
@@ -44,7 +44,7 @@
   const rpc = (f, a) => sb().rpc(f, a).then(chk);
   const okMap = {};
   const G = r => ({ id: r.id, kind: r.kind, title: r.title, by: r.created_by, players: r.players || [], invited: r.invited || [], max: r.max_players, state: r.state || {}, turn: r.turn, status: r.status, winner: r.winner, ver: r.ver, at: Date.parse(r.created_at), upd: Date.parse(r.updated_at) });
-  const C = r => ({ id: r.id, name: r.name, about: r.about, intro: r.intro || {}, owner: r.owner, status: r.status, note: r.note, at: Date.parse(r.created_at) });
+  const C = r => ({ id: r.id, name: r.name, about: r.about, intro: r.intro || {}, type: r.ctype || (r.intro && r.intro.type) || 'Friends', owner: r.owner, status: r.status, note: r.note, at: Date.parse(r.created_at) });
   const S = {
     // A feature is "ready" once its tables exist (the 0.3.0 migration ran). Until then the UI shows "coming soon".
     async ready(f) {
@@ -55,7 +55,7 @@
       return (okMap[f] = true);
     },
     async circles() { return chk(await sb().from('circles').select('*').order('created_at', { ascending: false })).map(C); },
-    async requestCircle(o) { await rpc('circle_request', { p_id: 'c-' + IC.uid(), p_name: o.name, p_about: o.about || '', p_intro: o.intro || {} }); },
+    async requestCircle(o) { const a = { p_id: 'c-' + IC.uid(), p_name: o.name, p_about: o.about || '', p_intro: Object.assign({}, o.intro || {}, { type: o.type }) }; if (await S.ready('social')) a.p_type = o.type || 'Friends'; await rpc('circle_request', a); },
     async reviewCircle(id, ok, note) { await rpc('circle_review', { p_id: id, p_ok: !!ok, p_note: note || '' }); },
     async circleInvite(cid) { return rpc('circle_invite', { p_circle: cid }); },
     async circleCodes(cid) { return chk(await sb().from('circle_invites').select('*').eq('circle', cid).order('created_at', { ascending: false })).map(r => ({ code: r.code, circle: r.circle, state: r.state, usedBy: r.used_by, at: Date.parse(r.created_at) })); },
@@ -79,6 +79,54 @@
     async saveDex(d) { await rpc('dex_save', { p_data: d }); },
     async allDex() { return chk(await sb().from('critter_dex').select('owner,data')).map(r => ({ owner: r.owner, data: r.data })); }
   };
+
+  // ---------- friends of friends, intros, direct messages ----------
+  const pair = (x, y) => x < y ? x + '|' + y : y + '|' + x;
+  const linked = (ls, x, y) => ls.some(l => (l[0] === x && l[1] === y) || (l[0] === y && l[1] === x));
+  Object.assign(L, {
+    async keepCover(on) { const me = await meId(); const k = load('keepc', {}); if (on !== undefined) { k[me] = !!on; save('keepc', k); } return !!k[me]; },
+    async mask(ms) { const me = await meId(), k = load('keepc', {}), my = ms.find(m => m.id === me); if (!my) return ms; const out = []; for (const m of ms) { const real = m.id === me || my.role === 'admin' || (!k[m.id] && await L.canReach(m.id)); out.push(real ? Object.assign({}, m, { cover: false, keepCover: !!k[m.id] }) : Object.assign({}, m, { name: m.handle, bio: '', mood: '', avatar: undefined, socials: {}, cover: true })); } return out; },
+    async share(on) { const me = await meId(); const sh = load('share', {}); if (on !== undefined) { sh[me] = !!on; save('share', sh); } return !!sh[me]; },
+    async friendLinks() { const me = await meId(), ls = await D.links(), sh = load('share', {}); if (isAdmin(me)) return ls; const see = x => x === me || (sh[x] && linked(ls, me, x)); return ls.filter(l => l.includes(me) || see(l[0]) || see(l[1])); },
+    async canReach(id) { const me = await meId(); if (id === me) return true; const ls = await D.links(); return linked(ls, me, id) || load('intros', []).some(i => i.status === 'approved' && ((i.requester === me && i.target === id) || (i.requester === id && i.target === me))); },
+    async intros() { const me = await meId(); return load('intros', []).filter(i => [i.requester, i.target, i.via].includes(me)); },
+    async introRequest(target, via, note) { const me = await meId(); if (await L.canReach(target)) fail('You can already reach them.'); const ls = await D.links(); if (!(linked(ls, me, via) && linked(ls, via, target) && load('share', {})[via])) fail('not allowed'); const a = load('intros', []); if (a.some(i => i.requester === me && i.target === target && i.status === 'pending')) fail('Already asked.'); a.unshift({ id: 'intro-' + IC.uid(), requester: me, target, via, status: 'pending', note: note || '', at: Date.now() }); save('intros', a); },
+    async introReview(id, ok) { const me = await meId(); const a = load('intros', []); const i = a.find(x => x.id === id && x.via === me && x.status === 'pending'); if (!i) fail('not found'); i.status = ok ? 'approved' : 'declined'; save('intros', a); },
+    async friendReqs() { const me = await meId(); return load('freq', []).filter(r => r.from === me || r.to === me); },
+    async friendAdd(to) { const me = await meId(); const ls = await D.links(); if (linked(ls, me, to)) return 'friends'; if (!(await L.canReach(to))) fail('Ask a mutual friend for an introduction first.'); let fr = load('freq', []); if (fr.some(r => r.from === to && r.to === me)) { save('freq', fr.filter(r => !(pair(r.from, r.to) === pair(me, to)))); const raw = JSON.parse(localStorage.getItem('ic.v1.links') || '[]'); raw.push([me, to]); localStorage.setItem('ic.v1.links', JSON.stringify(raw)); return 'friends'; } if (!fr.some(r => r.from === me && r.to === to)) fr.push({ from: me, to, at: Date.now() }); save('freq', fr); return 'requested'; },
+    async friendCancel(o) { const me = await meId(); save('freq', load('freq', []).filter(r => pair(r.from, r.to) !== pair(me, o))); },
+    async dms(peer) { const me = await meId(); return load('dms', []).filter(m => m.k === pair(me, peer)).sort((a, b) => a.at - b.at); },
+    async dmThreads() { const me = await meId(); const t = {}; load('dms', []).filter(m => m.k.split('|').includes(me)).forEach(m => { const peer = m.k.split('|').find(x => x !== me) || me; if (!t[peer] || t[peer].at < m.at) t[peer] = m; }); return Object.entries(t).map(([peer, last]) => ({ peer, last })).sort((a, b) => b.last.at - a.last.at); },
+    async dmSend(peer, text) { const me = await meId(); if (!(await L.canReach(peer))) fail('Ask a mutual friend for an introduction first.'); const a = load('dms', []); a.push({ id: IC.uid(), k: pair(me, peer), by: me, text, at: Date.now() }); save('dms', a); }
+  });
+  // parity with the server: games only with people you can reach
+  const lc = L.createGame, lj = L.join;
+  L.createGame = async o => { for (const x of o.invited || []) if (!(await L.canReach(x))) fail('Ask a mutual friend for an introduction first.'); return lc(o); };
+  const ljc = L.joinCircle, lps = L.posts;
+  L.joinCircle = async code => { const i = load('ci', []).find(x => x.code === String(code || '').trim().toUpperCase() && x.state === 'active'); const c = i && load('circles', []).find(x => x.id === i.circle); if (c && !(await L.canReach(c.owner))) fail('Ask a mutual friend for an introduction first.'); return ljc(code); };
+  L.posts = async cid => { const me = await meId(), out = []; for (const p of await lps(cid)) if (p.by === me || await L.canReach(p.by)) out.push(p); return out; };
+  L.join = async (id, seat) => { const g = await L.game(id); if (g && (await Promise.all(g.players.map(p => L.canReach(p)))).some(x => !x)) fail('Ask a mutual friend for an introduction first.'); return lj(id, seat); };
+  const DM = r => ({ id: r.id, by: r.author, text: r.text, at: Date.parse(r.created_at), a: r.a, b: r.b });
+  Object.assign(S, {
+    async share(on) { const me = D.uid(); if (on !== undefined) chk(await sb().from('members').update({ share_friends: !!on }).eq('id', me)); const r = await sb().from('members').select('share_friends').eq('id', me).maybeSingle(); return !!(r.data && r.data.share_friends); },
+    async friendLinks() { return D.links(); },
+    async canReach(id) { return !!(await rpc('can_reach', { p_other: id })); },
+    async keepCover(on) { const me = D.uid(); if (on !== undefined) chk(await sb().from('members').update({ keep_cover: !!on }).eq('id', me)); const r = await sb().from('members').select('keep_cover').eq('id', me).maybeSingle(); if (r.error) throw new Error(r.error.message); return !!(r.data && r.data.keep_cover); },
+    async mask(ms) { return ms; },
+    async intros() { return chk(await sb().from('intros').select('*').order('created_at', { ascending: false })).map(i => ({ id: i.id, requester: i.requester, target: i.target, via: i.via, status: i.status, note: i.note, at: Date.parse(i.created_at) })); },
+    async introRequest(target, via, note) { await rpc('intro_request', { p_id: 'intro-' + IC.uid(), p_target: target, p_via: via, p_note: note || '' }); D.nudge && D.nudge('note'); },
+    async introReview(id, ok) { await rpc('intro_review', { p_id: id, p_ok: !!ok }); D.nudge && D.nudge('note'); },
+    async friendReqs() { return chk(await sb().from('friend_requests').select('*')).map(r => ({ from: r.from_id, to: r.to_id, at: Date.parse(r.created_at) })); },
+    async friendAdd(to) { const r = await rpc('friend_add', { p_to: to }); D.nudge && D.nudge('note'); return r; },
+    async friendCancel(o) { await rpc('friend_cancel', { p_other: o }); },
+    async dms(peer) { const me = D.uid(), a = me < peer ? me : peer, b = me < peer ? peer : me; return chk(await sb().from('dms').select('*').eq('a', a).eq('b', b).order('created_at').limit(500)).map(DM); },
+    async dmThreads() { const me = D.uid(); const rows = chk(await sb().from('dms').select('*').order('created_at', { ascending: false }).limit(500)).map(DM); const t = {}; rows.forEach(m => { const peer = m.a === me ? m.b : m.a; if (!t[peer]) t[peer] = m; }); return Object.entries(t).map(([peer, last]) => ({ peer, last })); },
+    async dmSend(peer, text) { await rpc('dm_send', { p_to: peer, p_id: IC.uid(), p_text: text }); D.nudge && D.nudge('dm'); }
+  });
+  // Until the 0.3.1 migration runs, everyone can reach everyone (old behaviour) and the new parts say "coming soon".
+  const sReady = S.ready;
+  S.ready = async f => f === 'social' ? (okMap.social !== undefined ? okMap.social : (okMap.social = !((await sb().from('intros').select('id').limit(1)).error))) : sReady(f);
+  for (const k of ['canReach']) { const o = S[k]; S[k] = async (...a) => (await S.ready('social')) ? o(...a) : true; }
   IC.ext = D.mode === 'supabase' ? S : L;
   // Demo helper used by headless tests: act as another seeded member in this browser.
   if (D.mode === 'demo') IC.ext._as = id => localStorage.setItem('ic.v1.session', JSON.stringify({ id }));

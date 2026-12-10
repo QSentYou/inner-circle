@@ -1,4 +1,4 @@
-# Supabase setup for The Inner Circle (0.2.1)
+# Supabase setup for The Inner Circle (0.3.2)
 
 Project: fvafcrphydbylxoombho (Free plan). Nothing secret lives in this repo.
 
@@ -20,3 +20,10 @@ Project: fvafcrphydbylxoombho (Free plan). Nothing secret lives in this repo.
 - Invites: single-use, redeemed atomically by `redeem_invite()` (row lock); only the admin can create, list or revoke; used codes cannot be revoked or reused.
 - Admin approve/remove via `admin_set_status()`; members cannot change their own role or status (column privileges).
 - Storage bucket `media` is private; files are opened with 1-hour signed links.
+
+## 0.3.x migrations (run in order, each in SQL Editor > New query > Run; all safe to re-run)
+1. `migrations/20261210000000_inner_circle_v030.sql`: circles, Game Night, Bramble League saves.
+2. `migrations/20261210010000_inner_circle_v031.sql`: friends of friends (share-list toggle, introductions approved by the middle friend), friend requests, direct messages, circle types. Circle or group membership never bypasses the introduction rule.
+3. `migrations/20261210020000_inner_circle_v032.sql`: friends-of-friends privacy for content (posts, photos, chat, questions, journal entries and storage files only from people you are connected to), cover names (real display name, bio, status, profile photo and social links are returned only by `member_directory()` to connected members, the admin and the member themself; direct select of those columns is revoked), pixel avatars with server-checked unlocks, and per-game player stats written only by the server when a game ends. Avatars and stats are visible only to connected members.
+
+"Connected" means: yourself, a direct friend, or someone a mutual friend introduced (approved introduction).

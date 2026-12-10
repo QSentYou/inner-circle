@@ -7,7 +7,7 @@
   const ms = t => t ? Date.parse(t) : Date.now();
   const clone = o => JSON.parse(JSON.stringify(o, (k, v) => k === '_file' ? undefined : v));
   const T = {
-    members: { table: 'members', from: r => ({ id: r.id, name: r.name, handle: r.handle, role: r.role, status: r.status, bio: r.bio, mood: r.mood, accent: r.accent, avatar: r.avatar || undefined, socials: r.socials || {}, star: [r.star_x, r.star_y] }) },
+    members: { table: 'members', from: r => ({ id: r.id, name: r.name, handle: r.handle, role: r.role, status: r.status, bio: r.bio, mood: r.mood, accent: r.accent, avatar: r.avatar || undefined, socials: r.socials || {}, star: [r.star_x, r.star_y], cover: !!r.cover, keepCover: !!r.keep_cover }) },
     albums: { table: 'albums', order: 'created_at', asc: true, from: r => ({ id: r.id, name: r.name }), ins: i => ({ id: i.id, name: i.name }) },
     photos: { table: 'photos', from: r => ({ id: r.id, album: r.album, by: r.author, blob: r.blob, thumb: r.thumb, w: r.w, h: r.h, caption: r.caption, tags: r.tags || [], reactions: r.reactions || {}, comments: r.comments || [], fav: r.fav || [], at: ms(r.created_at) }),
       ins: i => ({ id: i.id, album: i.album, blob: i.blob, thumb: i.thumb, w: i.w, h: i.h, caption: i.caption || '', tags: i.tags || [] }), own: ['caption', 'album'], ownerKey: 'by' },
@@ -50,7 +50,7 @@
     async signIn(email, password) { const r = await sb.auth.signInWithPassword({ email: email.trim(), password }); if (r.error) return { ok: false, msg: r.error.message }; me = r.data.user.id; return { ok: true }; },
     async enter() { return { ok: false, msg: 'Use the sign-in form.' }; },
     async logout() { await sb.auth.signOut(); me = null; Object.keys(cache).forEach(k => delete cache[k]); },
-    async members() { return chk(await sb.from('members').select('*').order('created_at')).map(T.members.from); },
+    async members() { const d = await sb.rpc('member_directory'); if (!d.error && Array.isArray(d.data)) return (d.data || []).map(T.members.from); return chk(await sb.from('members').select('*').order('created_at')).map(T.members.from); },
     async links() { return chk(await sb.from('links').select('a,b')).map(r => [r.a, r.b]); },
     async saveMember(m) {
       chk(await sb.from('members').update({ name: m.name, handle: m.handle, bio: m.bio || '', mood: m.mood || '', accent: m.accent, avatar: m.avatar || null, socials: m.socials || {} }).eq('id', m.id));
