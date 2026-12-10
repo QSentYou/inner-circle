@@ -1,11 +1,11 @@
 // The Inner Circle — site config. Edit these values; no code changes needed.
 window.IC_CONFIG = {
   name: "The Inner Circle",
-  version: "0.1.1",
-  // "demo" = everything stays in this browser (localStorage + IndexedDB).
-  // "supabase" = real multi-user backend (not wired yet; see README).
-  backend: "demo",
-  supabase: { url: "", anonKey: "" },
+  version: "0.2.0",
+  // "supabase" = real members-only backend. Falls back to "demo" (this browser only) until anonKey is filled in.
+  backend: "supabase",
+  // Public values only. Paste the project's anon / publishable key here. NEVER the service_role key or DB password.
+  supabase: { url: "https://fvafcrphydbylxoombho.supabase.co", anonKey: "" },
   demoInviteCode: "CIRCLE-007",
   // Voice on Discord: paste a private server invite (https://discord.gg/...) and/or a widget URL.
   discord: { inviteUrl: "", widgetUrl: "" }

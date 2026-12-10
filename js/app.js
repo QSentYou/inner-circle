@@ -1,5 +1,7 @@
 (function () {
   const C = window.IC_CONFIG, D = IC.data;
+  IC.maxVideo = D.mode === 'demo' ? 80e6 : 50e6;
+  addEventListener('unhandledrejection', e => { const m = (e.reason && e.reason.message) || String(e.reason || 'Something went wrong'); if (IC.ui && IC.ui.toast) IC.ui.toast('Error: ' + m.slice(0, 140), 4000); });
   const app = document.getElementById('app');
   const I = {
     chart: '<circle cx="6" cy="7" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="17" r="2.5"/><path d="M8 8l3 7M16.5 7.5L13 15M8 7h8"/>',
@@ -71,10 +73,11 @@
   };
   document.addEventListener('click', e => { const a = e.target.closest('.mention'); if (!a || a.closest('.vw')) return; e.preventDefault(); ui.profile(a.dataset.m); });
 
-  async function refresh() { [ui.members, ui.albums] = await Promise.all([D.members(), D.list('albums')]); const s = await D.session(); ui.me = s ? ui.mem(s.id) : null; }
+  async function refresh() { const s = await D.session(); if (!s) { ui.members = []; ui.albums = []; ui.me = null; return; } [ui.members, ui.albums] = await Promise.all([D.members(), D.list('albums')]); ui.me = ui.mem(s.id) || null; }
 
   // ---------- Door ----------
   function door() {
+    if (D.mode === 'supabase') return doorSB();
     app.innerHTML = '<div class="scan"></div><div class="door"><div class="bx"><div style="color:#f2c14e">' + svg('logo', 44) + '</div><h1>THE INNER CIRCLE</h1><div class="type mono" id="ty"></div>' +
       '<label for="code" class="sr" style="position:absolute;left:-9999px">Invite code</label><input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="INVITE CODE" maxlength="24"><button class="btn" id="go">UNLOCK</button><div class="err" id="er" role="alert"></div>' +
       (D.mode === 'demo' ? '<div class="demo" style="margin-top:12px;text-align:left"><b>DEMO MODE.</b> Everything you do stays in this browser only. Nothing is stored on a server and this is not yet a locked-down site. Demo code: <b class="mono">' + ui.esc(C.demoInviteCode) + '</b></div>' : '') +
@@ -92,6 +95,63 @@
       setTimeout(start, 700);
     };
     app.querySelector('#go').onclick = submit; inp.onkeydown = e => e.key === 'Enter' && submit();
+  }
+
+  // ---------- Door (real backend): invite code -> create account, or sign in ----------
+  async function doorSB(msg) {
+    const signed = await D.hasSession();
+    document.body.dataset.theme = 'door'; document.querySelector('#bg .bgimg').style.backgroundImage = 'url(img/door.webp)'; document.querySelector('#bg .ticker').innerHTML = '';
+    const shellHtml = inner => '<div class="scan"></div><div class="door"><div class="bx"><div style="color:#f2c14e">' + svg('logo', 44) + '</div><h1>THE INNER CIRCLE</h1><div class="type mono" id="ty">' + (signed ? '&gt; SIGNED IN · INVITE NEEDED' : '&gt; PRIVATE · MEMBERS ONLY') + '</div>' + inner + '<div class="err" id="er" role="alert">' + ui.esc(msg || '') + '</div></div>' + ui.footer() + '</div>';
+    const lbl = (id, t) => '<label for="' + id + '" style="display:block;text-align:left;margin-top:8px">' + t + '</label>';
+    const inp = 'style="text-align:left;font:16px system-ui,sans-serif;letter-spacing:0;text-transform:none;margin:4px 0 0"';
+    function codeStep() {
+      app.innerHTML = shellHtml('<input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="INVITE CODE" maxlength="24" aria-label="Invite code"><button class="btn" id="go">UNLOCK</button>' +
+        (signed ? '<button class="btn g s" id="so" style="margin-top:10px;width:100%">Sign out</button>' : '<button class="btn g s" id="si" style="margin-top:10px;width:100%">Already a member? Sign in</button>'));
+      const c = app.querySelector('#code'), er = app.querySelector('#er');
+      const go = async () => {
+        const code = c.value.trim().toUpperCase(); if (!code) { er.textContent = 'Enter an invite code.'; return; }
+        app.querySelector('#go').disabled = true;
+        try {
+          if (!(await D.checkInvite(code))) { er.textContent = 'Code not recognized, already used, or revoked.'; app.querySelector('#go').disabled = false; return; }
+          if (signed) { const r = await D.redeem(code, '', ''); if (!r.ok) { er.textContent = r.msg; app.querySelector('#go').disabled = false; return; } return open(); }
+          joinStep(code);
+        } catch (e) { er.textContent = e.message; app.querySelector('#go').disabled = false; }
+      };
+      app.querySelector('#go').onclick = go; c.onkeydown = e => e.key === 'Enter' && go();
+      const si = app.querySelector('#si'); if (si) si.onclick = signInStep;
+      const so = app.querySelector('#so'); if (so) so.onclick = async () => { await D.logout(); doorSB(); };
+    }
+    function joinStep(code) {
+      app.innerHTML = shellHtml('<div class="sm" style="margin:10px 0 4px">Code accepted. Create your account.</div>' +
+        lbl('jn', 'Display name') + '<input id="jn" type="text" maxlength="30" autocomplete="nickname" ' + inp + '>' +
+        lbl('jh', 'Handle (for @mentions)') + '<input id="jh" type="text" maxlength="24" autocapitalize="off" spellcheck="false" ' + inp + '>' +
+        lbl('je', 'Email') + '<input id="je" type="email" autocomplete="email" ' + inp + '>' +
+        lbl('jp', 'Password (8+ characters)') + '<input id="jp" type="password" autocomplete="new-password" ' + inp + '>' +
+        '<button class="btn" id="jg" style="margin-top:14px">CREATE ACCOUNT</button><button class="btn g s" id="bk" style="margin-top:10px;width:100%">Back</button>');
+      const $ = s => app.querySelector(s), er = $('#er');
+      $('#bk').onclick = codeStep;
+      $('#jg').onclick = async () => {
+        const name = $('#jn').value.trim(), handle = $('#jh').value.trim().replace(/^@/, ''), email = $('#je').value.trim(), pw = $('#jp').value;
+        if (!name) return er.textContent = 'Enter a display name.';
+        if (!/^[A-Za-z0-9_]{2,24}$/.test(handle)) return er.textContent = 'Handle: 2–24 letters, numbers or _.';
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return er.textContent = 'Enter a valid email.';
+        if (pw.length < 8) return er.textContent = 'Password must be at least 8 characters.';
+        $('#jg').disabled = true; er.textContent = '';
+        const r = await D.signUp({ code, name, handle, email, password: pw });
+        if (!r.ok) { er.textContent = r.msg; $('#jg').disabled = false; return; }
+        open();
+      };
+    }
+    function signInStep() {
+      app.innerHTML = shellHtml(lbl('se', 'Email') + '<input id="se" type="email" autocomplete="email" ' + inp + '>' + lbl('sp', 'Password') + '<input id="sp" type="password" autocomplete="current-password" ' + inp + '>' +
+        '<button class="btn" id="sg" style="margin-top:14px">SIGN IN</button><button class="btn g s" id="bk" style="margin-top:10px;width:100%">I have an invite code</button>');
+      const $ = s => app.querySelector(s), er = $('#er');
+      $('#bk').onclick = codeStep;
+      const go = async () => { $('#sg').disabled = true; const r = await D.signIn($('#se').value, $('#sp').value); if (!r.ok) { er.textContent = r.msg; $('#sg').disabled = false; return; } open(); };
+      $('#sg').onclick = go; $('#sp').onkeydown = e => e.key === 'Enter' && go();
+    }
+    function open() { const d = app.querySelector('.door'); if (d) d.classList.add('open'); IC.scene.warp(); setTimeout(start, 600); }
+    codeStep();
   }
 
   // ---------- Shell ----------
@@ -139,7 +199,7 @@
     };
     $('#bp').onclick = () => $('#fp').click(); $('#bv').onclick = () => $('#fv').click();
     $('#fp').onchange = e => { const fs = [...e.target.files].filter(f => /^image\//.test(f.type)); fs.forEach(f => { draft.files.push(f); draft.urls.push(URL.createObjectURL(f)); draft.ptl.push([]); }); e.target.value = ''; att(); };
-    $('#fv').onchange = e => { const f = e.target.files[0]; if (f && f.size > 80e6) { ui.toast('Video is over 80 MB. Try a shorter clip.'); return; } draft.video = f || null; att(); };
+    $('#fv').onchange = e => { const f = e.target.files[0]; if (f && f.size > IC.maxVideo) { ui.toast('Video is over ' + Math.round(IC.maxVideo / 1e6) + ' MB. Try a shorter clip.'); return; } draft.video = f || null; att(); };
     $('#bl').onclick = () => { const l = $('#lk'); l.style.display = l.style.display === 'none' ? '' : 'none'; l.focus(); };
     $('#bt').onclick = () => { const t = $('#tg'); t.style.display = t.style.display === 'none' ? 'flex' : 'none'; t.innerHTML = ui.members.filter(m => m.status === 'approved' && m.id !== ui.me.id).map(m => '<button class="chip' + (draft.tags.includes(m.id) ? ' on' : '') + '" data-m="' + m.id + '">@' + ui.esc(m.handle) + '</button>').join(''); t.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const i = draft.tags.indexOf(b.dataset.m); i >= 0 ? draft.tags.splice(i, 1) : draft.tags.push(b.dataset.m); b.classList.toggle('on'); att(); }); };
     $('#post').onclick = async () => {
@@ -168,7 +228,7 @@
         '<div class="acts">' + ['❤️', '🔥', '😂', '🫡'].map(e => '<button class="re' + ((p.reactions[e] || []).includes(ui.me.id) ? ' on' : '') + '" data-e="' + e + '" aria-label="React ' + e + '">' + e + ' ' + ((p.reactions[e] || []).length || '') + '</button>').join('') + '<button class="re" data-c>💬 ' + ((p.comments || []).length || '') + '</button></div><div class="cms" hidden></div>';
       pl.appendChild(el);
       el.querySelectorAll('.media img').forEach(async im => { im.src = await IC.photos.photoUrl(ph[+im.dataset.i], 'thumb'); im.onclick = () => IC.photos.viewer(ph, +im.dataset.i); });
-      if (p.video) { const b = await D.getBlob(p.video.blob); if (b) el.querySelector('video').src = URL.createObjectURL(b); }
+      if (p.video) { if (D.blobUrl) el.querySelector('video').src = await D.blobUrl(p.video.blob); else { const b = await D.getBlob(p.video.blob); if (b) el.querySelector('video').src = URL.createObjectURL(b); } }
       const y = el.querySelector('[data-yt]'); if (y) y.onclick = () => { y.parentNode.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + y.dataset.yt + '?autoplay=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Video"></iframe>'; };
       el.querySelectorAll('[data-e]').forEach(b => b.onclick = async () => { const a = p.reactions[b.dataset.e] = p.reactions[b.dataset.e] || []; const i = a.indexOf(ui.me.id); i >= 0 ? a.splice(i, 1) : a.push(ui.me.id); await D.put('posts', p); b.classList.toggle('on', i < 0); b.textContent = b.dataset.e + ' ' + (a.length || ''); });
       const cms = el.querySelector('.cms');
@@ -188,6 +248,12 @@
     const ms = main.querySelector('#ms'); ms.scrollTop = ms.scrollHeight;
     const s = async () => { const i = main.querySelector('#ci'); const v = i.value.trim(); if (!v) return; await D.put('chat', { id: IC.uid(), by: ui.me.id, text: v, at: Date.now() }); await V.chat(main); main.querySelector('#ci').focus(); };
     main.querySelector('#cs').onclick = s; main.querySelector('#ci').onkeydown = e => e.key === 'Enter' && s();
+    clearInterval(V._chatPoll);
+    if (D.mode !== 'demo') V._chatPoll = setInterval(async () => {
+      if (cur !== 'chat' || !document.body.contains(ms)) return clearInterval(V._chatPoll);
+      const n = (await D.list('chat')).sort((a, b) => a.at - b.at); const last = n[n.length - 1], prev = msgs[msgs.length - 1];
+      if (n.length !== msgs.length || (last && prev && last.id !== prev.id)) { const i = main.querySelector('#ci'), v = i.value, f = document.activeElement === i; await V.chat(main); const j = main.querySelector('#ci'); j.value = v; if (f) j.focus(); }
+    }, 5000);
   };
 
   V.ask = async main => {
@@ -222,6 +288,7 @@
     main.querySelector('#so').onclick = async () => { await D.logout(); door(); };
   };
   function privacy() {
+    if (D.mode === 'supabase') return ui.modal('<h2>Privacy</h2><p class="sm">The Inner Circle is members only. Every member was invited with a single-use code and approved by the admin. The server only lets approved members read posts, photos, chat, questions and the member list.</p><p class="sm">Diary entries are checked by the server too: private entries are visible only to you, shared entries only to the members you choose, and all-member entries to approved members.</p><p class="sm">Photos and videos are stored in a private bucket and opened with short-lived links. No analytics, no trackers, no ads. YouTube videos load only when you tap them.</p>');
     ui.modal('<h2>Privacy & demo mode</h2><p class="sm">This first version runs in <b>demo mode</b>. Everything you post, upload or change is saved only in this browser on this device (local storage and IndexedDB). Nothing goes to a server, and other members cannot see it yet.</p><p class="sm">The website itself is publicly reachable, so it is <b>not locked down yet</b>. Real member-only access arrives when a private backend is connected and enforces it.</p><p class="sm">No analytics, no trackers, no ads. YouTube videos load only when you tap them.</p>');
   }
   function voice() {
@@ -289,7 +356,7 @@
 
   async function start() {
     await refresh();
-    if (!ui.me) return door();
+    if (!ui.me) { if (D.mode === 'supabase' && await D.hasSession()) return doorSB('Signed in. Enter your invite code to finish joining.'); return door(); }
     if (ui.me.status !== 'approved') return pending();
     IC.scene.setTheme(localStorage.getItem('ic.theme') || 'galaxy');
     shell(); go(location.hash.slice(1) || 'chart');

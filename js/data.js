@@ -101,10 +101,8 @@
     async reset() { Object.keys(localStorage).filter(k => k.startsWith(LS)).forEach(k => localStorage.removeItem(k)); const d = await db(); d.close(); dbp = null; await new Promise(r => { const q = indexedDB.deleteDatabase('ic-media'); q.onsuccess = q.onerror = q.onblocked = () => r(); }); }
   };
 
-  // Placeholder for the real backend. Implement the same methods against Supabase (auth + Postgres + Storage + Realtime).
-  const SupabaseBackend = { mode: 'supabase', async init() { throw new Error('Supabase backend not configured yet.'); } };
 
   window.IC = window.IC || {};
   IC.uid = uid;
-  IC.data = C.backend === 'supabase' ? SupabaseBackend : LocalDemoBackend;
+  IC.data = (C.backend === 'supabase' && C.supabase && C.supabase.url && C.supabase.anonKey && IC.SupabaseBackend) ? IC.SupabaseBackend : LocalDemoBackend;
 })();

@@ -5,6 +5,7 @@
     if (p.src) return p.src;
     const id = kind === 'thumb' ? (p.thumb || p.blob) : p.blob;
     if (urlCache.has(id)) return urlCache.get(id);
+    if (IC.data.blobUrl) { const su = await IC.data.blobUrl(id); if (su) urlCache.set(id, su); return su; }
     const b = await IC.data.getBlob(id); if (!b) return '';
     const u = URL.createObjectURL(b); urlCache.set(id, u); return u;
   }
