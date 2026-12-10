@@ -69,13 +69,15 @@
   requestAnimationFrame(frame);
 
   // Star chart of members: drag to pan, pinch/wheel to zoom, tap a star to fly to it.
-  function starChart(host, members, links, onPick) {
+  function starChart(host, members, links, onPick, opts) {
+    const born = opts && opts.born; let bornAt = 0;
     const c = document.createElement('canvas'); host.appendChild(c);
     const g = c.getContext('2d');
     let w = 0, h = 0, cam = { x: 0, y: 0, z: 1 }, tgt = null, alive = true;
     const bgStars = Array.from({ length: 160 }, () => ({ x: R(-900, 900), y: R(-900, 900), s: R(.3, 1.4), d: R(.2, .8) }));
     function rs() { const r = host.getBoundingClientRect(); w = r.width; h = r.height; c.width = w * DPR; c.height = h * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0); cam.z = Math.min(1.2, Math.max(.55, Math.min(w, h) / 720)); }
     rs(); const ro = new ResizeObserver(rs); ro.observe(host);
+    if (born) { const bm = members.find(x => x.id === born); if (bm) tgt = { x: bm.star[0], y: bm.star[1], z: 1.5 }; }
     const pos = m => ({ x: (m.star[0] - cam.x) * cam.z + w / 2, y: (m.star[1] - cam.y) * cam.z + h / 2 });
     const byId = Object.fromEntries(members.map(m => [m.id, m]));
     function draw(t) {
@@ -88,7 +90,10 @@
       g.setLineDash([]);
       for (const m of members) {
         if (m.status !== 'approved') continue;
-        const p = pos(m), r = (m.role === 'admin' ? 9 : 6) * Math.max(.8, cam.z);
+        let k = 1; if (m.id === born) { if (!bornAt) bornAt = t + 900; k = Math.max(0, Math.min(1, (t - bornAt) / 1600)); }
+        const p = pos(m), r = (m.role === 'admin' ? 9 : 6) * Math.max(.8, cam.z) * (k < 1 ? (k * k * (3 - 2 * k)) * 1.6 - (k > .7 ? (k - .7) * 2 : 0) : 1);
+        if (m.id === born && t > bornAt) { const e = (t - bornAt) / 2600; if (e < 1) { for (let j = 0; j < 3; j++) { const q = Math.max(0, e - j * .12); g.strokeStyle = 'rgba(255,240,190,' + Math.max(0, .9 - q) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, 8 + q * 140, 0, 6.28); g.stroke(); } for (let j = 0; j < 14; j++) { const an = j / 14 * 6.28, dd = 10 + e * 110; g.fillStyle = 'rgba(255,230,150,' + (1 - e) + ')'; g.fillRect(p.x + Math.cos(an) * dd - 1.5, p.y + Math.sin(an) * dd - 1.5, 3, 3); } } }
+        if (r <= 0.2) continue;
         const pulse = 1 + .25 * Math.sin(t / 500 + p.x);
         const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 4 * pulse); gr.addColorStop(0, m.accent); gr.addColorStop(.25, m.accent + '88'); gr.addColorStop(1, 'transparent');
         g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r * 4 * pulse, 0, 6.28); g.fill();

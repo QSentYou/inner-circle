@@ -10,6 +10,9 @@
     chat: '<path d="M4 5h16v11H9l-5 4z"/>',
     ask: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v.7"/><circle cx="12" cy="17" r=".6"/>',
     diary: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
+    play: '<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".9"/><circle cx="17.5" cy="13.8" r=".9"/>',
+    snd: '<path d="M4 10h3l5-4v12l-5-4H4z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>',
+    mute: '<path d="M4 10h3l5-4v12l-5-4H4z"/><path d="M16 10l4 4M20 10l-4 4"/>',
     more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
     theme: '<path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.2-1.6-.4-1 .3-2 1.3-2H17a4 4 0 0 0 4-4c0-5-4-10.4-9-10.4z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
     logo: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" opacity=".6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>'
@@ -47,10 +50,10 @@
       document.querySelectorAll('.ov').forEach(o => o.remove());
       const ov = document.createElement('div'); ov.className = 'ov';
       ov.innerHTML = '<div class="md" role="dialog" aria-modal="true"><button class="x" aria-label="Close">✕</button>' + html + '</div>';
-      const close = () => { ov.remove(); removeEventListener('keydown', k); };
+      const close = () => { if (!ov.isConnected) return; ov.remove(); removeEventListener('keydown', k); IC.sound && IC.sound.play('close'); };
       const k = e => e.key === 'Escape' && close(); addEventListener('keydown', k);
       ov.addEventListener('click', e => { if (e.target === ov) close(); });
-      ov.querySelector('.x').onclick = close; document.body.appendChild(ov); mount && mount(ov.querySelector('.md'), close); return close;
+      ov.querySelector('.x').onclick = close; document.body.appendChild(ov); IC.sound && IC.sound.play('open'); mount && mount(ov.querySelector('.md'), close); return close;
     },
     prompt(title, label, val) { return new Promise(res => { let done = false; ui.modal('<h2>' + ui.esc(title) + '</h2><div class="col"><label for="pv">' + ui.esc(label) + '</label><input type="text" id="pv" value="' + ui.esc(val || '') + '"><button class="btn" id="pk">OK</button></div>', (md, close) => { const i = md.querySelector('#pv'); i.focus(); const ok = () => { done = true; close(); res(i.value.trim()); }; md.querySelector('#pk').onclick = ok; i.onkeydown = e => e.key === 'Enter' && ok(); new MutationObserver((_, o) => { if (!document.body.contains(md)) { o.disconnect(); if (!done) res(''); } }).observe(document.body, { childList: true }); }); }); },
     socUrl(k, v) { v = String(v || '').trim(); if (/^https?:\/\//i.test(v)) return v; const s = SOC.find(x => x[0] === k); if (!s || !s[3]) return ''; return s[3].replace('{h}', encodeURIComponent(v.replace(/^@/, ''))); },
@@ -71,9 +74,35 @@
         });
     }
   };
+  document.addEventListener('click', e => { const t = e.target.closest('.btn,.chip,.ib'); if (t && !t.closest('.tabs') && IC.sound) IC.sound.play('tap'); }, true);
   document.addEventListener('click', e => { const a = e.target.closest('.mention'); if (!a || a.closest('.vw')) return; e.preventDefault(); ui.profile(a.dataset.m); });
 
-  async function refresh() { const s = await D.session(); if (!s) { ui.members = []; ui.albums = []; ui.me = null; return; } [ui.members, ui.albums] = await Promise.all([D.members(), D.list('albums')]); ui.me = ui.mem(s.id) || null; }
+  async function refresh() { const s = await D.session(); if (!s) { ui.members = []; ui.albums = []; ui.me = null; return; } [ui.members, ui.albums] = await Promise.all([D.members(), D.list('albums')]); ui.me = ui.mem(s.id) || null; return freshStars(); }
+  // ---------- New-member fanfare: every online member hears it and watches the new star appear ----------
+  function freshStars() {
+    if (!ui.me || ui.me.status !== 'approved') return null;
+    const key = 'ic.seen.' + ui.me.id, ap = ui.members.filter(m => m.status === 'approved').map(m => m.id);
+    let seen; try { seen = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { seen = null; }
+    localStorage.setItem(key, JSON.stringify(ap));
+    if (!seen) return null;
+    const fresh = ap.filter(id => !seen.includes(id) && id !== ui.me.id);
+    return fresh.length ? fresh[fresh.length - 1] : null;
+  }
+  function celebrate(id) {
+    const m = ui.mem(id); if (!m) return;
+    IC._born = { id, played: IC.sound ? IC.sound.fanfare() : false };
+    const a = document.activeElement, typing = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value;
+    if (typing || document.querySelector('.ov')) { ui.toast('★ ' + m.name + ' just joined The Inner Circle! Open the Star Chart to see their star.', 6000); return; }
+    go('chart');
+  }
+  IC.celebrate = celebrate;
+  let watchT = null;
+  function watch() {
+    clearInterval(watchT);
+    const tick = async () => { if (!ui.me || document.hidden) return; try { ui.members = await D.members(); const f = freshStars(); if (f) celebrate(f); } catch (e) { } };
+    watchT = setInterval(tick, D.mode === 'demo' ? 60000 : 20000);
+    if (D.lobby) D.lobby(k => { if (k === 'join') tick(); window.dispatchEvent(new CustomEvent('ic:nudge', { detail: k })); });
+  }
 
   // ---------- Door ----------
   function door() {
@@ -156,30 +185,37 @@
 
   // ---------- Shell ----------
   let cur = 'chart', chart = null;
-  const TABS = [['chart', 'Chart'], ['feed', 'Feed'], ['photos', 'Photos'], ['diary', 'Diary'], ['chat', 'Chat'], ['ask', 'Ask'], ['more', 'More']];
+  const TABS = [['chart', 'Chart'], ['feed', 'Feed'], ['photos', 'Photos'], ['diary', 'Diary'], ['chat', 'Chat'], ['ask', 'Ask'], ['play', 'Play'], ['more', 'More']];
   function shell() {
-    app.innerHTML = '<header class="hdr"><div class="brand" style="color:var(--acc)">' + svg('logo') + '<span>The Inner Circle</span></div>' + (D.mode === 'demo' ? '<span class="pill" title="Demo mode: data stays in this browser">DEMO</span>' : '') + '<span class="sp"></span><button class="ib" id="tb" aria-label="Themes" title="Themes">' + svg('theme') + '</button><button class="ib" id="pb" aria-label="My profile">' + ui.av(ui.me) + '</button></header>' +
+    app.innerHTML = '<header class="hdr"><div class="brand" style="color:var(--acc)">' + svg('logo') + '<span>The Inner Circle</span></div>' + (D.mode === 'demo' ? '<span class="pill" title="Demo mode: data stays in this browser">DEMO</span>' : '') + '<span class="sp"></span><button class="ib" id="mu" aria-label="Sound" title="Sound on/off"></button><button class="ib" id="tb" aria-label="Themes" title="Themes">' + svg('theme') + '</button><button class="ib" id="pb" aria-label="My profile">' + ui.av(ui.me) + '</button></header>' +
       '<main id="main"></main><nav class="tabs">' + TABS.map(t => '<button class="tab" data-v="' + t[0] + '">' + svg(t[0]) + '<span>' + t[1] + '</span></button>').join('') + '</nav>';
     app.querySelectorAll('.tab').forEach(b => b.onclick = () => go(b.dataset.v));
     app.querySelector('#tb').onclick = themes;
+    const mu = app.querySelector('#mu'), mui = () => { const off = IC.sound.muted(); mu.innerHTML = svg(off ? 'mute' : 'snd'); mu.setAttribute('aria-pressed', String(!off)); mu.title = off ? 'Sound is off' : 'Sound is on'; };
+    mui(); mu.onclick = () => { IC.sound.toggle(); mui(); ui.toast(IC.sound.muted() ? 'Sound off' : 'Sound on'); };
+    app.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => IC.sound.play('nav')));
+    watch();
     app.querySelector('#pb').onclick = () => ui.profile(ui.me.id);
   }
   async function go(v) {
-    cur = v; window.__icCur = v; await refresh(); if (!ui.me) return door();
-    app.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.v === v || (v === 'me' || v === 'admin') && b.dataset.v === 'more' || v === 'diaryedit' && b.dataset.v === 'diary'));
+    cur = v; window.__icCur = v; const born = await refresh(); if (!ui.me) return door();
+    if (born) { IC._born = { id: born, played: IC.sound ? IC.sound.fanfare() : false }; v = cur = 'chart'; }
+    app.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.v === v || (v === 'me' || v === 'admin' || v === 'circles' || v === 'circle') && b.dataset.v === 'more' || v === 'diaryedit' && b.dataset.v === 'diary' || (v === 'game' || v === 'critters') && b.dataset.v === 'play'));
     const pb = app.querySelector('#pb'); if (pb) pb.innerHTML = ui.av(ui.me);
     if (chart) { chart.destroy(); chart = null; }
     IC.scene.warp(); scrollTo(0, 0);
-    const main = app.querySelector('#main'); main.className = v === 'photos' || v === 'diary' ? 'wide' : '';
+    const main = app.querySelector('#main'); main.className = v === 'photos' || v === 'diary' || v === 'play' ? 'wide' : '';
     await (V[v] || V.chart)(main);
   }
 
   const V = {}; IC.go = v => go(v);
   V.chart = async main => {
     const links = await D.links(); const act = ui.members.filter(m => m.status === 'approved');
-    main.innerHTML = '<div class="view"><div class="row"><div style="flex:1"><h1>Star Chart</h1><div class="mut sm">' + act.length + ' agents in the circle · tap a star to fly there</div></div><button class="btn g s" id="hm">Center</button></div><div class="chart" id="ch" style="margin-top:10px"><div class="hint">Drag to move · pinch to zoom</div></div>' +
+    const born = IC._born && ui.mem(IC._born.id); const bornInfo = IC._born; IC._born = null;
+    main.innerHTML = '<div class="view">' + (born ? '<div class="card newstar" role="status"><div style="flex:1"><b>★ New star in the circle!</b><div class="sm">Welcome, ' + ui.esc(born.name) + '. Everyone online is watching your star light up.</div></div>' + (bornInfo.played ? '' : '<button class="btn s" id="ff">▶ Fanfare</button>') + '</div>' : '') + '<div class="row"><div style="flex:1"><h1>Star Chart</h1><div class="mut sm">' + act.length + ' agents in the circle · tap a star to fly there</div></div><button class="btn g s" id="hm">Center</button></div><div class="chart" id="ch" style="margin-top:10px"><div class="hint">Drag to move · pinch to zoom</div></div>' +
       '<div class="row wrap" style="margin-top:10px">' + act.map(m => '<a class="chip mention" href="#" data-m="' + m.id + '">' + ui.esc(m.name) + '</a>').join('') + '</div>' + ui.footer() + '</div>';
-    chart = IC.scene.starChart(main.querySelector('#ch'), ui.members, links, m => ui.profile(m.id));
+    chart = IC.scene.starChart(main.querySelector('#ch'), ui.members, links, m => ui.profile(m.id), born ? { born: born.id } : null);
+    const ff = main.querySelector('#ff'); if (ff) ff.onclick = () => { if (IC.sound.muted()) IC.sound.setMuted(false); if (IC.sound.fanfare()) ff.remove(); };
     main.querySelector('#hm').onclick = () => chart.home();
   };
 
@@ -239,6 +275,11 @@
   };
 
   V.photos = main => IC.photos.view(main);
+  V.play = main => IC.games.view(main);
+  V.game = main => IC.games.page(main);
+  V.critters = main => IC.critters.view(main);
+  V.circles = main => IC.circles.view(main);
+  V.circle = main => IC.circles.page(main);
   V.diary = main => IC.diary.view(main);
   V.diaryedit = main => IC.diary.edit(main);
 
@@ -278,6 +319,9 @@
     main.innerHTML = '<div class="view"><h1>Command</h1><div class="card row">' + ui.av(me, 'l') + '<div style="flex:1"><h2 style="margin:0">' + ui.esc(me.name) + '</h2><div class="mut sm">@' + ui.esc(me.handle) + (me.role === 'admin' ? ' · Admin' : '') + '</div></div><button class="btn g s" data-go="me">Edit</button></div>' +
       '<div class="card list">' +
       '<div class="it"><div style="flex:1"><b>Theme worlds</b><div class="xs mut">' + IC.scene.THEMES.length + ' worlds to travel</div></div><button class="btn g s" id="th">Open</button></div>' +
+      '<div class="it"><div style="flex:1"><b>Circles</b><div class="xs mut">Your own invite-only groups</div></div><button class="btn g s" data-go="circles">Open</button></div>' +
+      '<div class="it"><div style="flex:1"><b>Sound effects</b><div class="xs mut">Each theme world has its own sounds</div></div><button class="btn g s" id="sx">' + (IC.sound.muted() ? 'Turn on' : 'Turn off') + '</button></div>' +
+      '<div class="it"><div style="flex:1"><b>Add to home screen</b><div class="xs mut">Install The Inner Circle like an app</div></div><button class="btn g s" id="ih">How</button></div>' +
       '<div class="it"><div style="flex:1"><b>Voice on Discord</b><div class="xs mut">' + (C.discord.inviteUrl ? 'Private server ready' : 'Not set up yet') + '</div></div><button class="btn g s" id="vc">Open</button></div>' +
       (me.role === 'admin' ? '<div class="it"><div style="flex:1"><b>Admin · Invites & members</b><div class="xs mut">Create, revoke, approve</div></div><button class="btn g s" data-go="admin">Open</button></div>' : '') +
       '<div class="it"><div style="flex:1"><b>Privacy & demo mode</b><div class="xs mut">How your data is stored</div></div><button class="btn g s" id="pv">Read</button></div>' +
@@ -285,8 +329,16 @@
       '<div class="xs mut" style="text-align:center">The Inner Circle v' + C.version + '</div>' + ui.footer() + '</div>';
     main.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
     main.querySelector('#th').onclick = themes; main.querySelector('#vc').onclick = voice; main.querySelector('#pv').onclick = privacy;
+    main.querySelector('#sx').onclick = () => { IC.sound.toggle(); const mu = document.querySelector('#mu'); if (mu) mu.innerHTML = svg(IC.sound.muted() ? 'mute' : 'snd'); V.more(main); };
+    main.querySelector('#ih').onclick = install;
     main.querySelector('#so').onclick = async () => { await D.logout(); door(); };
   };
+  let deferredInstall = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; });
+  function install() {
+    if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; return; }
+    ui.modal('<h2>Add to home screen</h2><div class="row" style="gap:14px;align-items:flex-start"><img src="img/icon-192.png" alt="" width="72" height="72" style="border-radius:16px"><div class="sm"><p style="margin-top:0"><b>iPhone (Safari):</b> tap the Share button, then <b>Add to Home Screen</b>.</p><p><b>Android (Chrome):</b> tap the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>.</p></div></div>');
+  }
   function privacy() {
     if (D.mode === 'supabase') return ui.modal('<h2>Privacy</h2><p class="sm">The Inner Circle is members only. Every member was invited with a single-use code and approved by the admin. The server only lets approved members read posts, photos, chat, questions and the member list.</p><p class="sm">Diary entries are checked by the server too: private entries are visible only to you, shared entries only to the members you choose, and all-member entries to approved members.</p><p class="sm">Photos and videos are stored in a private bucket and opened with short-lived links. No analytics, no trackers, no ads. YouTube videos load only when you tap them.</p>');
     ui.modal('<h2>Privacy & demo mode</h2><p class="sm">This first version runs in <b>demo mode</b>. Everything you post, upload or change is saved only in this browser on this device (local storage and IndexedDB). Nothing goes to a server, and other members cannot see it yet.</p><p class="sm">The website itself is publicly reachable, so it is <b>not locked down yet</b>. Real member-only access arrives when a private backend is connected and enforces it.</p><p class="sm">No analytics, no trackers, no ads. YouTube videos load only when you tap them.</p>');
@@ -299,7 +351,7 @@
   function themes() {
     const ct = localStorage.getItem('ic.theme') || 'galaxy';
     ui.modal('<h2>Theme worlds</h2><div class="tgrid">' + IC.scene.THEMES.map(t => '<button class="th' + (t.id === ct ? ' on' : '') + '" data-t="' + t.id + '"><div class="im" style="background-image:url(img/' + t.id + '.webp)"></div><div class="nm">' + ui.esc(t.name) + '</div><div class="ds">' + ui.esc(t.ds) + '</div></button>').join('') + '</div>', (md, close) => {
-      md.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { IC.scene.setTheme(b.dataset.t); IC.scene.warp(); close(); go(cur); });
+      md.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { IC.scene.setTheme(b.dataset.t); IC.scene.warp(); close(); IC.sound.play('theme'); go(cur); });
     });
   }
 
@@ -344,7 +396,7 @@
     main.querySelector('#mk').onclick = async () => { const i = await D.createInvite(main.querySelector('#nt').value.trim()); ui.toast('Invite created: ' + i.code, 4000); V.admin(main); };
     main.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); ui.toast('Copied'); } catch (e) { ui.toast(b.dataset.cp, 5000); } });
     main.querySelectorAll('[data-rv]').forEach(b => b.onclick = async () => { await D.revokeInvite(b.dataset.rv); V.admin(main); });
-    main.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => { await D.setStatus(b.dataset.ap, 'approved'); await refresh(); V.admin(main); });
+    main.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => { await D.setStatus(b.dataset.ap, 'approved'); D.nudge && D.nudge('join'); const f = await refresh(); if (f) return celebrate(f); V.admin(main); });
     main.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { if (!confirm('Remove this member?')) return; await D.removeMember(b.dataset.rm); await refresh(); V.admin(main); });
     const rs = main.querySelector('#rs'); if (rs) rs.onclick = async () => { if (!confirm('Erase all demo data in this browser?')) return; await D.reset(); location.reload(); };
   };

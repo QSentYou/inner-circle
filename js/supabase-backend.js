@@ -108,7 +108,16 @@
     async getBlob(path) { const r = await sb.storage.from('media').download(path); return r.error ? null : r.data; },
     async blobUrl(path) { const r = await sb.storage.from('media').createSignedUrl(path, 3600); return r.error ? '' : r.data.signedUrl; },
     async delBlob(path) { if (path) await sb.storage.from('media').remove([path]); },
-    async reset() { }
+    async reset() { },
+    client: () => sb, uid: () => me,
+    // Realtime broadcast (free plan): a content-free nudge so other members refresh right away. Falls back to polling.
+    lobby(cb) {
+      try {
+        if (B._ch) return; B._ch = sb.channel('ic-lobby', { config: { broadcast: { self: false } } });
+        B._ch.on('broadcast', { event: 'nudge' }, m => cb && cb((m && m.payload && m.payload.k) || '')).subscribe();
+      } catch (e) { }
+    },
+    nudge(k) { try { B._ch && B._ch.send({ type: 'broadcast', event: 'nudge', payload: { k: String(k || '').slice(0, 12) } }); } catch (e) { } }
   };
   window.IC = window.IC || {};
   IC.SupabaseBackend = B;
