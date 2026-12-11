@@ -60,7 +60,7 @@
     $(main, '#bk').onclick = () => IC.go('circles');
     $(main, '#lv').onclick = async () => { if (!confirm(owner ? 'Close this ' + IC.gw().s + ' for everyone? Its posts are deleted.' : 'Leave this ' + IC.gw().s + '?')) return; await X().leaveCircle(id); IC.go('circles'); };
     const send = async () => { const i0 = $(main, '#ci'), v = i0.value.trim(); if (!v) return; i0.value = ''; try { await X().post(id, v); snd('ok'); await CC.page(main); const j = $(main, '#ci'); if (j) j.focus(); } catch (e) { if (!i0.value) i0.value = v; ui.toast(e.message || 'Could not post.'); } };
-    $(main, '#cs').onclick = send; $(main, '#ci').onkeydown = e => e.key === 'Enter' && send();
+    $(main, '#cs').onclick = send; $(main, '#ci').onkeydown = e => { if (e.key === 'Enter') send(); };
     main.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { await X().unpost(b.dataset.del); CC.page(main); });
     const mk = $(main, '#mk'); if (mk) mk.onclick = async () => { const k = await X().circleInvite(id); ui.toast('New code: ' + k, 4000); CC.page(main); };
     main.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); ui.toast('Copied'); } catch (e) { ui.toast(b.dataset.cp, 5000); } });

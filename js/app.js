@@ -63,7 +63,7 @@
       ov.addEventListener('click', e => { if (e.target === ov) close(); });
       ov.querySelector('.x').onclick = close; document.body.appendChild(ov); IC.sound && IC.sound.play('open'); mount && mount(ov.querySelector('.md'), close); return close;
     },
-    prompt(title, label, val) { return new Promise(res => { let done = false; ui.modal('<h2>' + ui.esc(title) + '</h2><div class="col"><label for="pv">' + ui.esc(label) + '</label><input type="text" id="pv" value="' + ui.esc(val || '') + '"><button class="btn" id="pk">OK</button></div>', (md, close) => { const i = md.querySelector('#pv'); i.focus(); const ok = () => { done = true; close(); res(i.value.trim()); }; md.querySelector('#pk').onclick = ok; i.onkeydown = e => e.key === 'Enter' && ok(); new MutationObserver((_, o) => { if (!document.body.contains(md)) { o.disconnect(); if (!done) res(''); } }).observe(document.body, { childList: true }); }); }); },
+    prompt(title, label, val) { return new Promise(res => { let done = false; ui.modal('<h2>' + ui.esc(title) + '</h2><div class="col"><label for="pv">' + ui.esc(label) + '</label><input type="text" id="pv" value="' + ui.esc(val || '') + '"><button class="btn" id="pk">OK</button></div>', (md, close) => { const i = md.querySelector('#pv'); i.focus(); const ok = () => { done = true; close(); res(i.value.trim()); }; md.querySelector('#pk').onclick = ok; i.onkeydown = e => { if (e.key === 'Enter') ok(); }; new MutationObserver((_, o) => { if (!document.body.contains(md)) { o.disconnect(); if (!done) res(''); } }).observe(document.body, { childList: true }); }); }); },
     socUrl(k, v) { v = String(v || '').trim(); if (/^https?:\/\//i.test(v)) return v; const s = SOC.find(x => x[0] === k); if (!s || !s[3]) return ''; return s[3].replace('{h}', encodeURIComponent(v.replace(/^@/, ''))); },
     socials(m) { return '<div class="row wrap">' + SOC.filter(s => m.socials && m.socials[s[0]]).map(s => { const u = ui.socUrl(s[0], m.socials[s[0]]); return u ? '<a class="soc" href="' + ui.esc(u) + '" target="_blank" rel="noopener noreferrer" title="' + s[1] + ': ' + ui.esc(m.socials[s[0]]) + '" aria-label="' + s[1] + '">' + s[2] + '</a>' : '<span class="soc" title="' + s[1] + ': ' + ui.esc(m.socials[s[0]]) + '" aria-label="' + s[1] + ' ' + ui.esc(m.socials[s[0]]) + '">' + s[2] + '</span>'; }).join('') + '</div>'; },
     async profile(id) {
@@ -217,7 +217,7 @@
       app.querySelector('.door').classList.add('open'); IC.scene.warp();
       setTimeout(start, 700);
     };
-    app.querySelector('#go').onclick = submit; inp.onkeydown = e => e.key === 'Enter' && submit();
+    app.querySelector('#go').onclick = submit; inp.onkeydown = e => { if (e.key === 'Enter') submit(); };
   }
 
   // ---------- Door (real backend): invite code -> create account, or sign in ----------
@@ -240,7 +240,7 @@
           joinStep(code);
         } catch (e) { er.textContent = e.message; app.querySelector('#go').disabled = false; }
       };
-      app.querySelector('#go').onclick = go; c.onkeydown = e => e.key === 'Enter' && go();
+      app.querySelector('#go').onclick = go; c.onkeydown = e => { if (e.key === 'Enter') go(); };
       const si = app.querySelector('#si'); if (si) si.onclick = signInStep;
       const so = app.querySelector('#so'); if (so) so.onclick = async () => { await D.logout(); doorSB(); };
     }
@@ -271,7 +271,7 @@
       const $ = s => app.querySelector(s), er = $('#er');
       $('#bk').onclick = codeStep;
       const go = async () => { $('#sg').disabled = true; const r = await D.signIn($('#se').value, $('#sp').value); if (!r.ok) { er.textContent = r.msg; $('#sg').disabled = false; return; } open(); };
-      $('#sg').onclick = go; $('#sp').onkeydown = e => e.key === 'Enter' && go();
+      $('#sg').onclick = go; $('#sp').onkeydown = e => { if (e.key === 'Enter') go(); };
     }
     function open() { const d = app.querySelector('.door'); if (d) d.classList.add('open'); IC.scene.warp(); setTimeout(start, 600); }
     codeStep();
@@ -376,7 +376,7 @@
       const y = el.querySelector('[data-yt]'); if (y) y.onclick = () => { y.parentNode.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + y.dataset.yt + '?autoplay=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Video"></iframe>'; };
       el.querySelectorAll('[data-e]').forEach(b => b.onclick = async () => { const a = p.reactions[b.dataset.e] = p.reactions[b.dataset.e] || []; const i = a.indexOf(ui.me.id); i >= 0 ? a.splice(i, 1) : a.push(ui.me.id); await D.put('posts', p); b.classList.toggle('on', i < 0); b.textContent = b.dataset.e + ' ' + (a.length || ''); });
       const cms = el.querySelector('.cms');
-      const rc = f => { cms.innerHTML = (p.comments || []).map(c => '<div class="cm"><b class="pname" data-uid="' + ui.esc(c.by) + '">' + ui.esc((ui.mem(c.by) || {}).name || '?') + '</b> ' + ui.fmt(c.text) + ' <span class="xs mut">' + ui.ago(c.at) + '</span></div>').join('') + '<div class="send"><input type="text" placeholder="Comment" aria-label="Comment"><button class="btn s">Send</button></div>'; const i = cms.querySelector('input'); if (f) i.focus(); const s = async () => { const tv = i.value.trim(); if (!tv) return; i.value = ''; (p.comments = p.comments || []).push({ id: IC.uid(), by: ui.me.id, text: tv, at: Date.now() }); await D.put('posts', p); rc(true); el.querySelector('[data-c]').textContent = '💬 ' + p.comments.length; }; cms.querySelector('button').onclick = s; i.onkeydown = e => e.key === 'Enter' && s(); };
+      const rc = f => { cms.innerHTML = (p.comments || []).map(c => '<div class="cm"><b class="pname" data-uid="' + ui.esc(c.by) + '">' + ui.esc((ui.mem(c.by) || {}).name || '?') + '</b> ' + ui.fmt(c.text) + ' <span class="xs mut">' + ui.ago(c.at) + '</span></div>').join('') + '<div class="send"><input type="text" placeholder="Comment" aria-label="Comment"><button class="btn s">Send</button></div>'; const i = cms.querySelector('input'); if (f) i.focus(); const s = async () => { const tv = i.value.trim(); if (!tv) return; i.value = ''; (p.comments = p.comments || []).push({ id: IC.uid(), by: ui.me.id, text: tv, at: Date.now() }); await D.put('posts', p); rc(true); el.querySelector('[data-c]').textContent = '💬 ' + p.comments.length; }; cms.querySelector('button').onclick = s; i.onkeydown = e => { if (e.key === 'Enter') s(); }; };
       el.querySelector('[data-c]').onclick = () => { cms.hidden = !cms.hidden; if (!cms.hidden) rc(); };
       const del = el.querySelector('[data-del]'); if (del) del.onclick = async () => { if (confirm('Delete this post?')) { await D.remove('posts', p.id); el.remove(); } };
     }
@@ -407,7 +407,7 @@
     const ms = main.querySelector('#ms'); ms.scrollTop = ms.scrollHeight;
     main.querySelector('#bk').onclick = () => { IC.dmPeer = null; V.dm(main); };
     const ci = main.querySelector('#ci');
-    if (ci) { const s = async () => { const v = ci.value.trim(); if (!v) return; try { await X.dmSend(peer, v); await V.dm(main); main.querySelector('#ci').focus(); } catch (e) { ui.toast(e.message); } }; main.querySelector('#cs').onclick = s; ci.onkeydown = e => e.key === 'Enter' && s(); }
+    if (ci) { const s = async () => { const v = ci.value.trim(); if (!v) return; try { await X.dmSend(peer, v); await V.dm(main); main.querySelector('#ci').focus(); } catch (e) { ui.toast(e.message); } }; main.querySelector('#cs').onclick = s; ci.onkeydown = e => { if (e.key === 'Enter') s(); }; }
     clearInterval(V._dmPoll);
     if (D.mode !== 'demo') V._dmPoll = setInterval(async () => { if (cur !== 'dm' || IC.dmPeer !== peer || !document.body.contains(ms)) return clearInterval(V._dmPoll); const n = await X.dms(peer); if (n.length !== msgs.length) { const i = main.querySelector('#ci'), v = i ? i.value : '', f = i && document.activeElement === i; await V.dm(main); const j = main.querySelector('#ci'); if (j) { j.value = v; if (f) j.focus(); } } }, 5000);
   };

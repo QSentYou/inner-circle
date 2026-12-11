@@ -70,7 +70,7 @@
     let qt; $('#dq').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { st.q = e.target.value; view(main).then(() => { const i = main.querySelector('#dq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 300); };
     $('#nw').onclick = () => { st.editId = null; IC.go('diaryedit'); };
     $('#ex').onclick = () => exportMenu(entries.filter(e => e.owner === me.id));
-    main.querySelectorAll('.dent').forEach(el => { const open = () => read(entries.find(e => e.id === el.dataset.id), () => view(main)); el.onclick = open; el.onkeydown = e => e.key === 'Enter' && open(); });
+    main.querySelectorAll('.dent').forEach(el => { const open = () => read(entries.find(e => e.id === el.dataset.id), () => view(main)); el.onclick = open; el.onkeydown = e => { if (e.key === 'Enter') open(); }; });
   }
 
   async function read(e, done) {
@@ -86,7 +86,7 @@
         const save = () => IC.data.put('diary', e);
         md.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const a = e.reactions[b.dataset.e] = e.reactions[b.dataset.e] || []; const i = a.indexOf(me.id); i >= 0 ? a.splice(i, 1) : a.push(me.id); save(); b.classList.toggle('on', i < 0); b.textContent = b.dataset.e + ' ' + (a.length || ''); });
         const dc = md.querySelector('#dc');
-        const rc = f => { dc.innerHTML = (e.comments || []).map(c => '<div class="cm"><b class="pname" data-uid="' + ui.esc(c.by) + '">' + ui.esc((ui.mem(c.by) || {}).name || '?') + '</b> ' + ui.fmt(c.text) + ' <span class="xs mut">' + ui.ago(c.at) + '</span></div>').join('') + '<div class="send"><input type="text" placeholder="Comment" aria-label="Comment"><button class="btn s">Send</button></div>'; const i = dc.querySelector('input'); if (f) i.focus(); const s = () => { const tv = i.value.trim(); if (!tv) return; i.value = ''; (e.comments = e.comments || []).push({ id: IC.uid(), by: me.id, text: tv, at: Date.now() }); save(); rc(true); }; dc.querySelector('button').onclick = s; i.onkeydown = k => k.key === 'Enter' && s(); };
+        const rc = f => { dc.innerHTML = (e.comments || []).map(c => '<div class="cm"><b class="pname" data-uid="' + ui.esc(c.by) + '">' + ui.esc((ui.mem(c.by) || {}).name || '?') + '</b> ' + ui.fmt(c.text) + ' <span class="xs mut">' + ui.ago(c.at) + '</span></div>').join('') + '<div class="send"><input type="text" placeholder="Comment" aria-label="Comment"><button class="btn s">Send</button></div>'; const i = dc.querySelector('input'); if (f) i.focus(); const s = () => { const tv = i.value.trim(); if (!tv) return; i.value = ''; (e.comments = e.comments || []).push({ id: IC.uid(), by: me.id, text: tv, at: Date.now() }); save(); rc(true); }; dc.querySelector('button').onclick = s; i.onkeydown = k => { if (k.key === 'Enter') s(); }; };
         if (dc) rc();
         if (own) {
           md.querySelector('#ed').onclick = () => { close(); st.editId = e.id; IC.go('diaryedit'); };
