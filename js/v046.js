@@ -114,7 +114,7 @@
   function treasure(el) {
     const r = el.getBoundingClientRect(), box = document.createElement('div'); box.className = 'tburst'; box.style.left = (r.left + r.width / 2) + 'px'; box.style.top = (r.top + r.height / 2) + 'px';
     if (!reduced()) for (let i = 0; i < 18; i++) { const c = document.createElement('i'); const a = (i / 18) * Math.PI * 2, d = 50 + (i % 3) * 22; c.style.setProperty('--dx', Math.cos(a) * d + 'px'); c.style.setProperty('--dy', Math.sin(a) * d - 30 + 'px'); c.className = i % 3 ? 'coin' : 'gem'; box.appendChild(c); }
-    document.body.appendChild(box); setTimeout(() => box.remove(), 1400); snd('ok'); IC.ui.toast('Secret squad chest found! Gold name unlocked.'); save('egg', 1); document.body.classList.add('sqegg');
+    document.body.appendChild(box); setTimeout(() => box.remove(), 1400); snd('ok'); IC.ui.toast('Secret squad seal found! Gold name unlocked.'); save('egg', 1); document.body.classList.add('sqegg');
   }
   if (load('egg', 0)) document.body.classList.add('sqegg');
   async function squadEditor() {
@@ -213,7 +213,7 @@
   function mountScene(main) {
     const v = main.querySelector('.dmv'); if (!v || v.querySelector('.convo')) return; const peer = IC.dmPeer, u = IC.ui.mem(peer), me = IC.ui.me; if (!u) return;
     const st = document.createElement('div'); st.className = 'convo'; st.setAttribute('aria-label', 'You and ' + u.name + ' talking');
-    st.innerHTML = '<div class="cvstage"><span class="cvchest" aria-hidden="true"></span>' + face(me, false) + face(u, true) + '</div>';
+    st.innerHTML = '<div class="cvstage"><span class="cvbg" aria-hidden="true"></span><span class="cvlights" aria-hidden="true"></span>' + face(me, false) + face(u, true) + '</div>';
     v.querySelector('.dmh').insertAdjacentElement('afterend', st);
     st.querySelectorAll('.cvp').forEach(p => p.onclick = () => IC.ui.profile(p.dataset.uid));
     scene.update = () => {

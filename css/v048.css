@@ -1,0 +1,18 @@
+/* The Inner Circle 0.4.8 */
+/* ---------- DM meeting scene: rooftop cafe backdrop + manga bubbles ---------- */
+.cvstage{background:#0b1024!important;overflow:hidden!important;border:1px solid rgba(255,214,140,.22);box-shadow:inset 0 0 0 1px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.45)}
+.cvstage::before{display:none}
+.cvbg{position:absolute;inset:0;background:url(../img/meet.webp) center 62%/cover no-repeat;animation:cvpan 26s ease-in-out infinite alternate}
+.cvbg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,10,30,.05) 30%,rgba(8,10,30,.55) 100%),radial-gradient(70% 50% at 50% 100%,rgba(255,190,110,.18),transparent 70%)}
+.cvlights{position:absolute;left:0;right:0;top:0;height:40%;pointer-events:none;background:radial-gradient(3px 3px at 12% 30%,#ffe3a0,transparent),radial-gradient(3px 3px at 31% 18%,#ffd27a,transparent),radial-gradient(3px 3px at 52% 26%,#ffe3a0,transparent),radial-gradient(3px 3px at 71% 15%,#ffd27a,transparent),radial-gradient(3px 3px at 88% 28%,#ffe3a0,transparent);animation:cvtw 3s ease-in-out infinite alternate;mix-blend-mode:screen}
+@keyframes cvpan{from{background-position:44% 62%}to{background-position:56% 62%}}
+@keyframes cvtw{from{opacity:.45}to{opacity:1}}
+.cvp{z-index:2}
+.cvshadow{background:radial-gradient(ellipse at center,rgba(0,0,0,.55),transparent 70%)!important}
+.cvname{background:rgba(10,12,30,.72);border:1px solid rgba(255,214,140,.35);border-radius:999px;padding:1px 9px;color:#fff3d6;text-shadow:none}
+.cvb{background:#fffdf7!important;color:#15121a!important;border:2.5px solid #15121a!important;border-radius:20px 20px 20px 20px/18px 18px 18px 18px!important;padding:7px 12px!important;font:800 13px/1.25 system-ui,sans-serif!important;letter-spacing:.01em;box-shadow:3px 4px 0 #15121a,0 8px 22px rgba(0,0,0,.4)!important;overflow:visible!important}
+.cvb::after{content:"";position:absolute;bottom:-11px;left:22%;width:16px;height:12px;background:#fffdf7;border-right:2.5px solid #15121a;border-bottom:2.5px solid #15121a;transform:skewX(-28deg) rotate(8deg);border-radius:0 0 6px 0}
+.cvp.r .cvb::after{left:auto;right:22%;transform:skewX(28deg) rotate(-8deg);border-right:0;border-left:2.5px solid #15121a;border-radius:0 0 0 6px}
+.cvp:not(.r) .cvb{background:linear-gradient(180deg,#fff8e6,#ffefc7)!important}
+.cvp:not(.r) .cvb::after{background:#ffefc7}
+.cvb:not(.on){box-shadow:none!important}
