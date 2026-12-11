@@ -67,7 +67,7 @@
     await settle().catch(() => {});
     const team = dex.team.map(id => dex.roster.find(c => c.id === id)).filter(Boolean);
     const today = new Date().toDateString(); if (dex.drills.d !== today) dex.drills = { d: today, n: 0 };
-    main.innerHTML = '<div class="view"><div class="row"><button class="btn g s" id="bk">← Game Night</button></div><div class="crban"><img alt="" src="' + IMG('voltmoth') + '"><div><h1>Bramble League</h1><div class="sm">Raise original pixel creatures, learn moves and duel the crew.</div></div></div>' +
+    main.innerHTML = '<div class="view"><div class="row"><button class="btn g s" id="bk">Game Night</button></div><div class="crban"><img alt="" src="' + IMG('voltmoth') + '"><div><h1>Bramble League</h1><div class="sm">Raise original pixel creatures, learn moves and duel the crew.</div></div></div>' +
       (online ? '' : '<div class="card soon sm"><b>Saved on this device for now.</b> Online duels and cloud saves switch on after a database update.</div>') +
       '<div class="card row wrap"><span class="pill">🪙 ' + dex.coins + '</span><span class="pill">W ' + dex.wins + ' · L ' + dex.losses + '</span><span class="sp"></span><button class="btn s" id="wild">Wild encounter</button><button class="btn g s" id="dr"' + (dex.drills.n >= 5 ? ' disabled' : '') + '>Drills (' + (5 - dex.drills.n) + ' left today)</button></div>' +
       '<div class="card"><div class="sec">Your team (up to 3) · tap to manage</div>' + team.map(c => '<div data-c="' + c.id + '" class="tap">' + card(c) + '</div>').join('') + '</div>' +
@@ -84,7 +84,7 @@
     });
   }
   function starter(main, online) {
-    main.innerHTML = '<div class="view"><div class="row"><button class="btn g s" id="bk">← Game Night</button></div><h1>Choose your first partner</h1><div class="sm mut">You can befriend the others in the wild later.</div>' + (online ? '' : '<div class="card soon sm" style="margin-top:10px"><b>Saved on this device for now.</b> Online duels and cloud saves are coming soon, after a database update.</div>') + '<div class="dexg big">' + ['cindercrab', 'driftbell', 'thornhog'].map(k => '<button class="dx" data-s="' + k + '"><img alt="" src="' + IMG(k) + '"><b>' + SP[k].n + '</b><span class="ty" style="background:' + TY[SP[k].t] + '">' + SP[k].t + '</span><span class="xs mut">' + SP[k].ds + '</span></button>').join('') + '</div>' + ui.footer() + '</div>';
+    main.innerHTML = '<div class="view"><div class="row"><button class="btn g s" id="bk">Game Night</button></div><h1>Choose your first partner</h1><div class="sm mut">You can befriend the others in the wild later.</div>' + (online ? '' : '<div class="card soon sm" style="margin-top:10px"><b>Saved on this device for now.</b> Online duels and cloud saves are coming soon, after a database update.</div>') + '<div class="dexg big">' + ['cindercrab', 'driftbell', 'thornhog'].map(k => '<button class="dx" data-s="' + k + '"><img alt="" src="' + IMG(k) + '"><b>' + SP[k].n + '</b><span class="ty" style="background:' + TY[SP[k].t] + '">' + SP[k].t + '</span><span class="xs mut">' + SP[k].ds + '</span></button>').join('') + '</div>' + ui.footer() + '</div>';
     $(main, '#bk').onclick = () => IC.go('play');
     main.querySelectorAll('[data-s]').forEach(b => b.onclick = async () => { dex = blank(); const c = mkC(b.dataset.s, 3); dex.roster.push(c); dex.team = [c.id]; dex.coins = 20; await saveDex(); snd('win'); ui.toast(SP[c.sp].n + ' joined you!'); view(main); });
   }
@@ -133,7 +133,7 @@
   async function duel(main, g) {
     if (!dex) await loadDex();
     const meId = ui.me.id, seats = g.state.seats || {}, foeId = g.players.find(p => p !== meId);
-    main.innerHTML = '<div class="view"><div class="row"><button class="btn g s" id="bk">← Game Night</button><span class="sp"></span>' + (g.players.includes(meId) && g.status !== 'done' ? '<button class="btn g s" id="lv">' + (g.status === 'open' && g.by === meId ? 'Cancel' : 'Forfeit') + '</button>' : '') + '</div><h1>Bramble duel</h1><div class="xs mut">' + g.players.map(p => esc((ui.mem(p) || {}).name || '?')).join(' vs ') + '</div><div class="card" id="ar"></div>' + ui.footer() + '</div>';
+    main.innerHTML = '<div class="view"><div class="row"><button class="btn g s" id="bk">Game Night</button><span class="sp"></span>' + (g.players.includes(meId) && g.status !== 'done' ? '<button class="btn g s" id="lv">' + (g.status === 'open' && g.by === meId ? 'Cancel' : 'Forfeit') + '</button>' : '') + '</div><h1>Bramble duel</h1><div class="xs mut">' + g.players.map(p => esc((ui.mem(p) || {}).name || '?')).join(' vs ') + '</div><div class="card" id="ar"></div>' + ui.footer() + '</div>';
     $(main, '#bk').onclick = () => IC.go('play');
     const lv = $(main, '#lv'); if (lv) lv.onclick = async () => { if (!confirm(lv.textContent + '?')) return; await X().leave(g.id); IC.go('play'); };
     const el = $(main, '#ar');
