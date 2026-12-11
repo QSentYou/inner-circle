@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0708">
+<title>You are invited · The Inner Circle</title>
+<meta name="description" content="Private. Invite only.">
+<meta property="og:title" content="You are invited to The Inner Circle">
+<meta property="og:description" content="Private. Invite only. Tap to open your envelope.">
+<meta property="og:image" content="https://qsentyou.github.io/inner-circle/img/env/closed.webp">
+<link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="stylesheet" href="css/env.css?v=0.4.3">
+</head>
+<body class="envpage">
+<main class="ewrap">
+  <p class="eh" id="eh">An invitation for you</p>
+  <button class="estage" id="st" type="button" aria-label="Sealed envelope. Tap to open."><canvas id="cv" width="1152" height="864"></canvas><span class="ehint" id="hint">Tap to open</span></button>
+  <div class="ecard" id="after" hidden>
+    <div class="elabel">Your invite code</div>
+    <div class="ecodebox" data-codebox><button class="bigcode" id="code" type="button" aria-label="Invite code. Tap to copy."></button><button class="ecopy" id="cp" type="button">Copy</button></div>
+    <a class="egold" id="enter" href="./">Enter The Inner Circle</a>
+    <p class="esmall">Single use. Keep it to yourself.</p>
+  </div>
+  <p class="esmall" id="bad" hidden>This invitation link is incomplete. Ask the person who sent it for a new one.</p>
+</main>
+<div class="foot"><b>© 2026 FRED. All Rights Reserved.</b><br>Anon. Patriot. Soldier of Christ.</div>
+<div id="toast" role="status"></div>
+<script src="js/envelope.js?v=0.4.3"></script>
+<script>
+(function () {
+  var E = IC.env, h = location.hash.replace(/^#/, ''), m = /(?:^|&)i=([^&]+)/.exec(h), code = m ? E.untoken(m[1]) : null;
+  if (code) { try { sessionStorage.setItem('ic.env', m[1]); } catch (e) { } }
+  else { try { var s = sessionStorage.getItem('ic.env'); code = s ? E.untoken(s) : null; } catch (e) { } }
+  if (location.hash) history.replaceState(null, '', location.pathname); // drop the code from the address bar and history
+  var st = document.getElementById('st'), cv = document.getElementById('cv'), x = cv.getContext('2d');
+  if (!code) { document.getElementById('bad').hidden = false; st.disabled = true; }
+  var rm = matchMedia('(prefers-reduced-motion: reduce)').matches, opened = false, I = null;
+  E.load('').then(function (imgs) { I = imgs; E.frame(x, I, 0, code); st.classList.add('ready'); });
+  function finish() {
+    document.getElementById('code').textContent = code; document.getElementById('after').hidden = false;
+    document.getElementById('eh').textContent = 'You are invited to The Inner Circle';
+    st.setAttribute('aria-label', 'Opened envelope. Your invite code is ' + code.split('').join(' '));
+  }
+  st.onclick = function () {
+    if (opened || !I || !code) return; opened = true; document.getElementById('hint').hidden = true; st.classList.add('open');
+    if (rm) { cv.style.opacity = 0; setTimeout(function () { E.frame(x, I, E.TOTAL, code); cv.style.opacity = 1; finish(); }, 250); return; }
+    var t0 = performance.now(); (function tick(now) { var t = (now - t0) / 1000; E.frame(x, I, Math.min(t, E.TOTAL), code); if (t < E.TOTAL) requestAnimationFrame(tick); else finish(); })(t0);
+  };
+  var cp = function (e) { E.copy(code, document.getElementById('cp')); };
+  document.getElementById('cp').onclick = cp; document.getElementById('code').onclick = cp;
+  document.getElementById('enter').onclick = function () { try { sessionStorage.setItem('ic.prefill', code); } catch (e) { } };
+})();
+</script>
+</body>
+</html>

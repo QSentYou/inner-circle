@@ -508,3 +508,24 @@ body:has(.ov) .toast{left:12px;right:64px;transform:none;max-width:none}
 .vw .btns{flex-wrap:nowrap}
 .vw .btns .ib{flex:1 1 0;width:auto;min-width:30px;max-width:44px;height:38px}
 .vw .vbar{max-height:62dvh;overflow:auto}
+
+/* 0.4.3 invites */
+.icode{display:flex;gap:8px;align-items:stretch;max-width:100%}
+.icode .bigcode{flex:1;min-width:0;font:700 16px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;color:var(--acc);background:rgba(255,255,255,.06);border:1px dashed var(--line);border-radius:10px;padding:8px 10px;cursor:copy;text-align:left;user-select:all;-webkit-user-select:all;overflow:hidden;text-overflow:ellipsis}
+.icode .copyb{min-height:40px;min-width:78px;font-size:15px}
+.icode.big .bigcode{font-size:24px;text-align:center;padding:12px 8px}
+.icode.big .copyb{min-width:96px;font-size:17px}
+.copyb.copied{background:#6fdc6a}
+.invbig{width:100%;margin-top:10px;font-size:17px;min-height:50px}
+.sendp{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.envrow{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.envthumb{width:150px;max-width:40%;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.envbtns{flex:1;min-width:180px;display:flex;flex-direction:column;gap:8px}
+.envbtns .btn{width:100%}
+.gifout{margin-top:10px}.gifprev{width:100%;max-width:360px;border-radius:8px;display:block}
+.invflags{gap:14px;margin-top:4px}.invrow .col{display:flex;flex-direction:column}
+.ib.invb .mlb{font-size:8px;letter-spacing:.06em}
+
+.ib.invb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1}.ib.invb svg{width:18px;height:18px}
+.icode .bigcode{white-space:nowrap}
+.invrow{flex-wrap:wrap}.invrow>div:first-child{flex:1 1 100%!important}.invrow>.col{flex-direction:row!important;margin-left:auto}
