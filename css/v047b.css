@@ -1,0 +1,51 @@
+/* 0.4.7: wax seal brand, full title on the Fold cover, bigger Town characters, scene backdrops, media icons, avatar turn control */
+.sealmk{width:30px;height:30px;flex:0 0 30px;object-fit:contain;filter:drop-shadow(0 1px 3px rgba(0,0,0,.65)) drop-shadow(0 0 6px rgba(242,193,78,.18))}
+.sealmk.lg{width:96px;height:96px;flex-basis:96px;display:block;margin:0 auto 6px}
+.hdr .brand span i{font-style:normal}
+@media (max-width:440px){
+  .hdr .brand{gap:6px;flex:0 0 auto;overflow:visible}
+  .hdr .brand span{display:flex;flex-direction:column;line-height:1.08;font-size:11.5px;letter-spacing:.14em;overflow:visible;text-overflow:clip}
+  .hdr .brand span i{display:block}
+  .hdr .sealmk{width:30px;height:30px;flex-basis:30px}
+  .hdr .pill{font-size:8px;padding:3px 4px;letter-spacing:.08em}
+}
+/* Town: larger, detailed characters with a ground shadow */
+.world:not(.room) .wf img{height:clamp(92px,27cqw,176px)!important;filter:drop-shadow(0 4px 4px rgba(0,0,0,.55)) drop-shadow(0 0 1px rgba(0,0,0,.6))}
+.world:not(.room) .wf.me img{filter:drop-shadow(0 0 6px var(--acc)) drop-shadow(0 4px 4px rgba(0,0,0,.55))}
+.world:not(.room) .wf::before{content:"";position:absolute;left:50%;bottom:16px;width:58%;height:12px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.55),transparent 70%);z-index:-1}
+.world:not(.room) .wf .wn{font-size:12px;padding:3px 7px;border-radius:6px;background:rgba(8,10,20,.78);box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent)}
+/* Scene backdrops behind the screen */
+body[data-scn=town] #bg .bgimg{background-image:url(../img/w/bg-town.webp)!important;background-size:cover!important;background-position:60% 40%!important}
+body[data-scn=room] #bg .bgimg{background-image:url(../img/w/bg-room.webp)!important;background-size:cover!important;background-position:center!important}
+body[data-scn=chart] #bg .bgimg{background-image:url(../img/w/chart-nebula.webp)!important;background-size:cover!important}
+body[data-scn] #bg .shade{background:linear-gradient(180deg,rgba(4,5,10,.55),rgba(4,5,10,.35) 40%,rgba(4,5,10,.7))!important}
+/* Star Chart: painted nebula inside the chart */
+.chart{background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.25)),url(../img/w/chart-nebula.webp) center/cover no-repeat!important}
+/* Ambient layers inside Town and rooms */
+.amb{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden;border-radius:inherit}
+.amb i{position:absolute;display:block}
+.amb .tw{width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px rgba(190,225,255,.8);transform:scale(var(--s));animation:ictw 3.6s ease-in-out infinite}
+@keyframes ictw{0%,100%{opacity:.15}50%{opacity:1}}
+.amb .holo{left:30%;top:52%;width:40%;height:30%;background:radial-gradient(ellipse at 50% 70%,rgba(90,210,255,.28),transparent 65%);mix-blend-mode:screen;animation:icholo 5s ease-in-out infinite alternate}
+@keyframes icholo{from{opacity:.5}to{opacity:1}}
+.amb .fog{left:-10%;right:-10%;bottom:-6%;height:26%;background:linear-gradient(0deg,rgba(120,150,210,.18),transparent);filter:blur(6px);animation:icfog 14s ease-in-out infinite alternate}
+@keyframes icfog{from{transform:translateX(-3%)}to{transform:translateX(3%)}}
+.amb-room .lamp{width:34%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,196,110,.42),rgba(255,160,60,.12) 45%,transparent 70%);mix-blend-mode:screen;animation:iclamp 4.5s ease-in-out infinite alternate}
+.amb-room .l1{left:15%;top:13%}.amb-room .l2{left:3%;top:66%;width:26%}
+@keyframes iclamp{from{opacity:.75}to{opacity:1}}
+.amb-room .moon{left:52%;top:0;width:40%;height:75%;background:linear-gradient(200deg,rgba(170,200,255,.22),rgba(170,200,255,.06) 55%,transparent 80%);clip-path:polygon(40% 0,95% 0,75% 100%,0 100%);mix-blend-mode:screen}
+.amb-room .mote{width:3px;height:3px;border-radius:50%;background:rgba(255,230,180,.85);box-shadow:0 0 4px rgba(255,210,140,.9);animation:icmote 9s linear infinite}
+@keyframes icmote{0%{transform:translate(0,0);opacity:0}15%{opacity:.9}85%{opacity:.6}100%{transform:translate(18px,-60px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.amb i{animation:none!important}}
+/* Boombox media icons */
+.bxtr .mic{width:22px;height:22px;fill:currentColor;display:block;flex:0 0 auto}
+.bxtr #bxpv,.bxtr #bxnx{display:inline-flex;align-items:center;justify-content:center;min-width:52px}
+.bxtr #bxpp{display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.bxtr #bxpp .mic{width:20px;height:20px}
+/* Avatar creator: one big preview with a Front / Side / Back turn control (no second small copy) */
+.avstage .avturn{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:2;padding:4px;border-radius:999px;background:rgba(8,10,20,.6);box-shadow:0 0 0 1px var(--gl,rgba(242,193,78,.3))}
+.avstage .avturn .chip{min-height:32px;padding:4px 12px;font-size:12px}
+.avstage{padding-top:52px}
+.avstage{height:330px}.avbig{max-height:none;height:100%}@media (max-width:520px){.avstage{height:300px}}
+@media (min-width:441px){.hdr .sealmk{width:36px;height:36px;flex-basis:36px}}
+.hdr .sealmk{filter:brightness(1.25) drop-shadow(0 1px 3px rgba(0,0,0,.65)) drop-shadow(0 0 6px rgba(242,193,78,.25))}

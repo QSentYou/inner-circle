@@ -52,7 +52,7 @@ body.sqegg .msg .av.sq+.bub .who{color:#ffd76a;text-shadow:0 0 8px rgba(255,200,
 .cvstage{position:relative;height:158px;border-radius:16px;overflow:visible;display:flex;justify-content:space-between;align-items:flex-end;padding:0 10%;
  background:radial-gradient(120% 90% at 50% 120%,rgba(242,193,78,.35),transparent 60%),linear-gradient(180deg,rgba(12,14,24,.2),rgba(20,14,6,.85));border:1px solid rgba(233,185,73,.45);box-shadow:inset 0 -18px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,236,170,.25),0 6px 18px rgba(0,0,0,.4)}
 .cvstage::before{content:"";position:absolute;left:6%;right:6%;bottom:12px;height:16px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,214,110,.35),transparent 70%)}
-.cvchest{position:absolute;left:50%;bottom:14px;width:44px;height:44px;border-radius:10px;transform:translateX(-50%);background:url(../img/apple-touch-icon.png) center/contain no-repeat;filter:drop-shadow(0 0 10px rgba(255,200,80,.6));opacity:.9}
+.cvchest{position:absolute;left:50%;bottom:14px;width:44px;height:44px;border-radius:10px;transform:translateX(-50%);background:url(../img/chest.png) center/contain no-repeat;filter:drop-shadow(0 0 10px rgba(255,200,80,.6));opacity:.9}
 .cvp{position:relative;display:flex;flex-direction:column;align-items:center;cursor:pointer;width:84px}
 .cvspr{height:84px;width:auto;image-rendering:pixelated;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35));animation:cvbob 2.4s ease-in-out infinite}
 .cvp.r .cvspr{animation-delay:-1.2s}
