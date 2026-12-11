@@ -1,0 +1,56 @@
+/* The Inner Circle 0.4.9 */
+/* Town interaction art: painted emotes + wisps */
+.emob span img{width:26px;height:26px;object-fit:contain;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.wf .emo img{width:40px;height:40px;object-fit:contain;display:block}.wf .emo.sm img{width:28px;height:28px}
+.wisp{width:34px!important;height:42px!important;border-radius:0!important;background:url(../img/emo/wisp.webp) center/contain no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 0 10px rgba(80,230,255,.85))}
+.wisp:nth-of-type(2n){background-image:url(../img/emo/wisp2.webp)!important;filter:drop-shadow(0 0 10px rgba(190,120,255,.85))}
+/* Rooms: painted decor */
+.decor{display:none}.decor9{position:absolute;inset:0;pointer-events:none;z-index:3}
+.dec9{position:absolute;border:0;padding:0;background:none;cursor:pointer;pointer-events:auto;transform:translate(-50%,-88%);filter:drop-shadow(0 8px 7px rgba(0,0,0,.55));touch-action:manipulation}
+.dec9 img{width:100%;height:auto;display:block;pointer-events:none}.dec9.wig{animation:wfd .35s ease-in-out 2}
+.decbar9{display:flex;flex-direction:column;gap:8px;margin:10px 0}.dec9h{gap:8px;align-items:baseline;flex-wrap:wrap}
+.decpick9{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}
+.decp9{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));color:inherit;cursor:pointer}
+.decp9 img{width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}.decp9 i{font-style:normal;font-size:11px;line-height:1.2;text-align:center}
+.decp9.on{border-color:var(--gold,#c9a227);box-shadow:0 0 0 2px var(--gold,#c9a227) inset,0 0 14px rgba(201,162,39,.35)}
+.rvtag{position:absolute;top:8px;left:8px;z-index:4;font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff}
+.rvit{width:100%;border:0;background:none;color:inherit;display:flex;gap:10px;align-items:center}
+/* Pets & Kids: photos first */
+.fam-av img.fam-avi,.fam-avi{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.fam-av{overflow:hidden}.fam-av.big{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:40px;background:rgba(255,255,255,.08);flex:none}
+.fam-ppick{display:flex;gap:12px;align-items:center}
+.fam-strip{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;scroll-snap-type:x mandatory}.fam-th{width:92px;height:92px;object-fit:cover;border-radius:12px;flex:none;scroll-snap-align:start;background:rgba(255,255,255,.06)}
+.fam-post.ph{padding-top:0;overflow:hidden}.fam-phw{position:relative;margin:0 -12px 10px}
+.fam-post.ph .fam-img{width:100%;max-height:none;aspect-ratio:4/5;object-fit:cover;display:block;border-radius:0;margin:0;background:rgba(255,255,255,.05)}
+.fam-badge.on-ph{position:absolute;left:10px;bottom:10px;margin:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px)}
+/* Karaoke 0.4.9 */
+.k9-legend{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.k9-legend span{display:flex;align-items:center;gap:5px;font-size:12px}.k9-legend i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.k9-p{border-left:4px solid var(--c)}.k9-p .kar-who{color:var(--c)}
+.kar-rec9{display:flex;flex-direction:column;gap:10px}
+.k9-hp{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:12px;background:rgba(255,200,80,.1);border:1px solid rgba(255,200,80,.3)}.k9-hp.ok{background:rgba(80,255,160,.08);border-color:rgba(80,255,160,.3)}
+.k9-lyr{position:relative;text-align:center;padding:10px 6px;border-radius:14px;background:radial-gradient(ellipse at 50% 0%,rgba(255,95,162,.18),transparent 70%),rgba(0,0,0,.25)}
+.k9-cur{font-size:22px;font-weight:800;line-height:1.35;margin:6px 0}.k9-cur span,.k9-st span{transition:color .12s,text-shadow .12s;color:rgba(255,255,255,.45)}
+.k9-cur span.lit{color:#fff;text-shadow:0 0 12px #ff5fa2}
+.k9-count{position:absolute;inset:0;display:grid;place-items:center;font-size:64px;font-weight:900;color:#fff;text-shadow:0 0 24px #ff5fa2;background:rgba(0,0,0,.55);border-radius:14px}.k9-count.pop{animation:k9pop .6s ease-out}
+@keyframes k9pop{from{transform:scale(1.6);opacity:.2}to{transform:scale(1);opacity:1}}
+.k9-pitch{position:relative;border-radius:12px;overflow:hidden;background:linear-gradient(#0d0f1a,#151a2c)}.k9-pitch canvas{width:100%;height:70px;display:block}.k9-pitch b{position:absolute;right:8px;top:6px;font-size:13px;color:#fff;opacity:.85}
+.k9-btns{gap:8px;justify-content:center;flex-wrap:wrap}
+.k9-mix{display:flex;flex-direction:column;gap:10px;margin:8px 0}.k9-mrow{padding:8px 10px;border-radius:12px;border-left:4px solid var(--c);background:rgba(255,255,255,.05);display:flex;flex-direction:column;gap:4px}
+.k9-mrow label{display:flex;align-items:center;gap:8px}.k9-mrow input[type=range]{flex:1;accent-color:var(--c)}.k9-mrow output{min-width:56px;text-align:right;font-size:11px}
+.k9-ed{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto;margin:8px 0}.k9-erow{display:flex;gap:6px;align-items:center}.k9-erow input{flex:1;min-width:0}.k9-erow.gone{opacity:.35;text-decoration:line-through}
+.k9-stage{background:radial-gradient(ellipse at 50% -10%,rgba(255,95,162,.25),transparent 60%),radial-gradient(ellipse at 50% 110%,rgba(79,209,255,.18),transparent 60%);border-radius:18px;padding-bottom:8px}
+.k9-top{display:flex;align-items:center;gap:8px;padding:6px 0}
+.k9-disc{width:42px;height:42px;border-radius:50%;flex:none;background:repeating-radial-gradient(circle,#111 0 2px,#222 2px 4px);box-shadow:0 0 0 3px #ff5fa2 inset,0 0 18px rgba(255,95,162,.5)}.k9-stage.on .k9-disc{animation:k9spin 2.4s linear infinite}
+@keyframes k9spin{to{transform:rotate(1turn)}}
+.k9-lyrics{height:min(52vh,420px);overflow-y:auto;scroll-behavior:smooth;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);padding:0 6px}
+.k9-pad{height:40%}.k9-sl{padding:8px 4px;opacity:.45;transition:opacity .3s,transform .3s;transform-origin:left center}.k9-sl.r{text-align:right;transform-origin:right center}
+.k9-sl.now{opacity:1;transform:scale(1.04)}.k9-sl.past{opacity:.3}
+.k9-who{font-size:11px;color:var(--c);font-weight:700;letter-spacing:.04em}.k9-st{font-size:20px;font-weight:800;line-height:1.3}
+.k9-sl.now .k9-st span.lit{color:#fff;text-shadow:0 0 14px var(--c)}.k9-sl.past .k9-st span{color:rgba(255,255,255,.7)}
+.k9-ctl{display:flex;align-items:center;gap:10px;margin-top:8px}.k9-seek{flex:1;height:8px;border-radius:999px;background:rgba(255,255,255,.12);cursor:pointer;overflow:hidden}.k9-seek i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff5fa2,#4fd1ff)}
+.kar-row{display:flex;gap:10px;align-items:center;width:100%;color:inherit;text-align:left}.kar-disc.sm{width:38px;height:38px;flex:none}
+.kvr{align-self:flex-start}
+@media (min-width:700px){.k9-st{font-size:26px}.k9-cur{font-size:26px}.dec9{max-width:none}}
+.fam-post.ph .fam-img{max-height:72vh}
+@media (min-width:700px){.fam-tl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.fam-tl>.card{margin:0}}
+.fam-badge.on-ph{color:#ffd23a;font-weight:700;padding:4px 10px;border-radius:999px}

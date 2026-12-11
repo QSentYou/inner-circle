@@ -26,12 +26,12 @@
   var F = {
     async list() {
       if (!SB) return LS('fam', []).filter(F.canSee);
-      var r = await cl().from('family_profiles').select('*').order('created_at'); if (r.error) throw new Error(NEED); return r.data.map(function (p) { return { id: p.id, kind: p.kind, name: p.name, species: p.species, born: p.born, owners: p.owners || [], vis: p.vis, notes: p.notes || {}, by: p.created_by }; });
+      var r = await cl().from('family_profiles').select('*').order('created_at'); if (r.error) throw new Error(NEED); return r.data.map(function (p) { return { id: p.id, kind: p.kind, name: p.name, species: p.species, born: p.born, owners: p.owners || [], vis: p.vis, notes: p.notes || {}, by: p.created_by, photo: p.photo_path || null }; });
     },
     canSee(p) { var me = meId(); if (p.owners.indexOf(me) >= 0 || p.by === me) return true; if (p.vis === 'circle') return true; if (p.vis === 'squad') return p.owners.some(function (o) { return o === me || mates().indexOf(o) >= 0; }); return false; },
     async save(p) {
       if (!SB) { var a = LS('fam', []), i = a.findIndex(function (x) { return x.id === p.id; }); if (i >= 0) a[i] = p; else a.push(p); SV('fam', a); return p; }
-      var row = { id: p.id, kind: p.kind, name: p.name, species: p.species || null, born: p.born || null, owners: p.owners, vis: p.vis, notes: p.notes || {} };
+      var row = { id: p.id, kind: p.kind, name: p.name, species: p.species || null, born: p.born || null, owners: p.owners, vis: p.vis, notes: p.notes || {}, photo_path: p.photo || null };
       var r = await cl().from('family_profiles').upsert(row).select().single(); if (r.error) throw new Error(/relation|does not exist|schema/.test(r.error.message) ? NEED : r.error.message); return p;
     },
     async posts(pid) {
@@ -47,19 +47,22 @@
   var MS = { pet: ['Gotcha day', 'First walk', 'Learned a trick', 'Vet visit', 'Vaccines done', 'Birthday', 'New toy'], kid: ['First smile', 'First word', 'First steps', 'First day of school', 'Lost a tooth', 'Birthday', 'Award', 'Graduation'] };
   var age = function (d) { if (!d) return ''; var b = new Date(d), n = new Date(), m = (n.getFullYear() - b.getFullYear()) * 12 + n.getMonth() - b.getMonth(); return m < 24 ? m + ' months' : Math.floor(m / 12) + ' years'; };
   var nextBday = function (d) { if (!d) return ''; var b = new Date(d), n = new Date(), x = new Date(n.getFullYear(), b.getMonth(), b.getDate()); if (x < n) x.setFullYear(x.getFullYear() + 1); var days = Math.ceil((x - n) / 864e5); return days === 0 ? 'Birthday today!' : 'Birthday in ' + days + ' days'; };
+  var avh = function (p) { return p.photo ? '<img class="fam-avi" data-p="' + esc(p.photo) + '" alt="Photo of ' + esc(p.name) + '">' : ico(p); };
+  var loadImgs = function (root) { root.querySelectorAll('img[data-p]').forEach(async function (i) { var u = await fileUrl(i.dataset.p); if (u) i.src = u; }); };
   var ico = function (p) { return p.kind === 'kid' ? '🧒' : ({ dog: '🐕', cat: '🐈', bird: '🦜', fish: '🐠', rabbit: '🐇', horse: '🐎', reptile: '🦎' })[(p.species || '').toLowerCase()] || '🐾'; };
   var mname = function (id) { var m = IC.ui.mem(id); return m ? m.name : 'Member'; };
   function memberPicker(sel) { return (IC.ui.members || []).filter(function (m) { return m.status === 'approved'; }).map(function (m) { return '<label class="chip fam-o' + (sel.indexOf(m.id) >= 0 ? ' on' : '') + '"><input type="checkbox" value="' + esc(m.id) + '"' + (sel.indexOf(m.id) >= 0 ? ' checked' : '') + '> ' + esc(m.name) + '</label>'; }).join(''); }
   function editProfile(p, kind, after) {
     p = p || { id: uid(), kind: kind, name: '', species: kind === 'pet' ? 'Dog' : '', born: '', owners: [meId()], vis: 'squad', notes: {}, by: meId() };
-    IC.ui.modal('<h2>' + (p.name ? 'Edit ' + esc(p.name) : (kind === 'kid' ? 'Add a kid' : 'Add a pet')) + '</h2><div class="col fam-f"><label>Name<input type="text" id="fn" maxlength="40" value="' + esc(p.name) + '"></label>' + (p.kind === 'pet' ? '<label>Kind of pet<input type="text" id="fs" maxlength="24" value="' + esc(p.species || '') + '" placeholder="Dog, cat, bird…"></label>' : '') + '<label>Birthday<input type="date" id="fb" value="' + esc(p.born || '') + '"></label><div class="sec">Owners (they can post photos and updates)</div><div class="fam-ow">' + memberPicker(p.owners) + '</div><label>' + (p.kind === 'kid' ? 'School / care notes' : 'Vet notes') + '<textarea id="fv" rows="2" maxlength="400">' + esc((p.notes || {}).care || '') + '</textarea></label><div class="sec">Who can see ' + (p.kind === 'kid' ? 'this kid' : 'this pet') + '</div><div class="fam-vis">' + Object.keys(VIS).map(function (k) { return '<label class="chip' + (p.vis === k ? ' on' : '') + '"><input type="radio" name="fvis" value="' + k + '"' + (p.vis === k ? ' checked' : '') + '> ' + VIS[k] + '</label>'; }).join('') + '</div><p class="xs mut">No location is ever stored. Only owners can post or change this page.</p><button class="btn" id="fsave">Save</button></div>', function (md, close) {
+    IC.ui.modal('<h2>' + (p.name ? 'Edit ' + esc(p.name) : (kind === 'kid' ? 'Add a kid' : 'Add a pet')) + '</h2><div class="col fam-f"><div class="fam-ppick"><div class="fam-av big" id="fppv">' + avh(p) + '</div><label class="btn g s">📷 ' + (p.photo ? 'Change profile photo' : 'Add a profile photo') + '<input type="file" accept="image/*" id="fpp" hidden></label></div><label>Name<input type="text" id="fn" maxlength="40" value="' + esc(p.name) + '"></label>' + (p.kind === 'pet' ? '<label>Kind of pet<input type="text" id="fs" maxlength="24" value="' + esc(p.species || '') + '" placeholder="Dog, cat, bird…"></label>' : '') + '<label>Birthday<input type="date" id="fb" value="' + esc(p.born || '') + '"></label><div class="sec">Owners (they can post photos and updates)</div><div class="fam-ow">' + memberPicker(p.owners) + '</div><label>' + (p.kind === 'kid' ? 'School / care notes' : 'Vet notes') + '<textarea id="fv" rows="2" maxlength="400">' + esc((p.notes || {}).care || '') + '</textarea></label><div class="sec">Who can see ' + (p.kind === 'kid' ? 'this kid' : 'this pet') + '</div><div class="fam-vis">' + Object.keys(VIS).map(function (k) { return '<label class="chip' + (p.vis === k ? ' on' : '') + '"><input type="radio" name="fvis" value="' + k + '"' + (p.vis === k ? ' checked' : '') + '> ' + VIS[k] + '</label>'; }).join('') + '</div><p class="xs mut">No location is ever stored. Only owners can post or change this page.</p><button class="btn" id="fsave">Save</button></div>', function (md, close) {
+      var pfile = null; loadImgs(md); md.querySelector('#fpp').onchange = function (e) { pfile = e.target.files[0]; if (pfile) md.querySelector('#fppv').innerHTML = '<img class="fam-avi" alt="" src="' + URL.createObjectURL(pfile) + '">'; };
       md.querySelectorAll('.fam-ow input,.fam-vis input').forEach(function (i) { i.onchange = function () { md.querySelectorAll('.fam-ow label,.fam-vis label').forEach(function (l) { l.classList.toggle('on', l.querySelector('input').checked); }); }; });
       md.querySelector('#fsave').onclick = async function () {
         p.name = md.querySelector('#fn').value.trim(); if (!p.name) return IC.ui.toast('Add a name.');
         var s = md.querySelector('#fs'); if (s) p.species = s.value.trim(); p.born = md.querySelector('#fb').value || '';
         p.owners = [].slice.call(md.querySelectorAll('.fam-ow input:checked')).map(function (i) { return i.value; }); if (p.owners.indexOf(meId()) < 0 && p.by === meId()) p.owners.unshift(meId());
         p.vis = (md.querySelector('.fam-vis input:checked') || {}).value || 'owners'; p.notes = Object.assign({}, p.notes, { care: md.querySelector('#fv').value.trim() });
-        try { await F.save(p); close(); IC.ui.toast('Saved.'); after && after(p); } catch (e) { IC.ui.toast(e.message, 5000); }
+        try { await F.save(p); if (pfile) { p.photo = await putFile('fam/' + p.id + '/avatar-' + Date.now() + '.jpg', await shrink(pfile)); await F.save(p); } close(); IC.ui.toast('Saved.'); after && after(p); } catch (e) { IC.ui.toast(e.message, 5000); }
       };
     });
   }
@@ -80,21 +83,21 @@
     var owner = p.owners.indexOf(meId()) >= 0, posts = []; try { posts = await F.posts(p.id); } catch (e) { }
     posts = posts.filter(function (q) { return owner || q.vis === 'circle' || (q.vis === 'squad' && F.canSee({ owners: p.owners, vis: 'squad' })); });
     var g = posts.filter(function (q) { return q.h || q.w; }).reverse();
-    main.innerHTML = '<div class="view fam"><div class="fam-hero ' + p.kind + '"><div class="fam-av">' + ico(p) + '</div><div style="flex:1;min-width:0"><h1 class="fam-nm">' + esc(p.name) + '</h1><div class="sm">' + esc(p.species || (p.kind === 'kid' ? 'Kid' : 'Pet')) + (p.born ? ' · ' + age(p.born) : '') + '</div><div class="xs mut">' + esc(nextBday(p.born)) + '</div><div class="xs fam-owners">Owners: ' + p.owners.map(function (o) { return '<b class="pname" data-uid="' + esc(o) + '">' + esc(mname(o)) + '</b>'; }).join(', ') + ' · 🔒 ' + VIS[p.vis] + '</div></div></div>' +
+    main.innerHTML = '<div class="view fam"><div class="fam-hero ' + p.kind + '"><div class="fam-av">' + avh(p) + '</div><div style="flex:1;min-width:0"><h1 class="fam-nm">' + esc(p.name) + '</h1><div class="sm">' + esc(p.species || (p.kind === 'kid' ? 'Kid' : 'Pet')) + (p.born ? ' · ' + age(p.born) : '') + '</div><div class="xs mut">' + esc(nextBday(p.born)) + '</div><div class="xs fam-owners">Owners: ' + p.owners.map(function (o) { return '<b class="pname" data-uid="' + esc(o) + '">' + esc(mname(o)) + '</b>'; }).join(', ') + ' · 🔒 ' + VIS[p.vis] + '</div></div></div>' +
       '<div class="row fam-act"><button class="btn g s" id="fback">All pets and kids</button><span class="sp"></span>' + (owner ? '<button class="btn g s" id="fedit">Edit and privacy</button><button class="btn s" id="fpost">＋ Photo or update</button>' : '') + '</div>' +
       ((p.notes || {}).care && owner ? '<div class="card fam-note"><b>' + (p.kind === 'kid' ? 'School / care' : 'Vet') + ' notes</b><div class="sm">' + esc(p.notes.care) + '</div></div>' : '') +
       (g.length ? '<div class="card"><b>Growth</b><div class="fam-gr">' + g.map(function (q) { return '<div class="fam-gp"><span class="xs mut">' + new Date(q.at).toLocaleDateString() + '</span>' + (q.h ? '<b>' + q.h + ' cm</b>' : '') + (q.w ? '<span class="sm">' + q.w + ' kg</span>' : '') + '</div>'; }).join('') + '</div></div>' : '') +
-      '<div class="fam-tl">' + (posts.length ? posts.map(function (q) { return '<div class="card fam-post' + (q.ms ? ' ms' : '') + '">' + (q.ms ? '<div class="fam-badge">★ ' + esc(q.ms) + '</div>' : '') + (q.photo ? '<img class="fam-img" data-p="' + esc(q.photo) + '" alt="Photo of ' + esc(p.name) + '">' : '') + (q.text ? '<div>' + IC.ui.fmt(q.text) + '</div>' : '') + (q.h || q.w ? '<div class="xs mut">' + (q.h ? q.h + ' cm ' : '') + (q.w ? q.w + ' kg' : '') + '</div>' : '') + '<div class="xs mut">' + esc(mname(q.by)) + ' · ' + IC.ui.ago(q.at) + ' · ' + VIS[q.vis] + '</div></div>'; }).join('') : '<div class="card mut sm">No updates yet.' + (owner ? ' Add the first photo or milestone.' : '') + '</div>') + '</div></div>'; foot(main);
-    main.querySelectorAll('.fam-img').forEach(async function (i) { i.src = await fileUrl(i.dataset.p); });
+      (posts.some(function (q) { return q.photo; }) ? '<div class="fam-strip">' + posts.filter(function (q) { return q.photo; }).slice(0, 12).map(function (q) { return '<img class="fam-th" data-p="' + esc(q.photo) + '" alt="Photo of ' + esc(p.name) + '">'; }).join('') + '</div>' : '') + '<div class="fam-tl">' + (posts.length ? posts.map(function (q) { return '<div class="card fam-post' + (q.ms ? ' ms' : '') + (q.photo ? ' ph' : '') + '">' + (q.photo ? '<div class="fam-phw"><img class="fam-img" data-p="' + esc(q.photo) + '" alt="Photo of ' + esc(p.name) + '">' + (q.ms ? '<div class="fam-badge on-ph">★ ' + esc(q.ms) + '</div>' : '') + '</div>' : (q.ms ? '<div class="fam-badge">★ ' + esc(q.ms) + '</div>' : '')) + (q.text ? '<div>' + IC.ui.fmt(q.text) + '</div>' : '') + (q.h || q.w ? '<div class="xs mut">' + (q.h ? q.h + ' cm ' : '') + (q.w ? q.w + ' kg' : '') + '</div>' : '') + '<div class="xs mut">' + esc(mname(q.by)) + ' · ' + IC.ui.ago(q.at) + ' · ' + VIS[q.vis] + '</div></div>'; }).join('') : '<div class="card mut sm">No updates yet.' + (owner ? ' Add the first photo or milestone.' : '') + '</div>') + '</div></div>'; foot(main);
+    loadImgs(main);
     main.querySelector('#fback').onclick = function () { famList(main); };
     if (owner) { main.querySelector('#fedit').onclick = function () { editProfile(p, p.kind, function () { famOne(main, p); }); }; main.querySelector('#fpost').onclick = function () { addPost(p, function () { famOne(main, p); }); }; }
   }
   async function famList(main) {
     var all = [], err = ''; try { all = await F.list(); } catch (e) { err = e.message; }
-    var sec = function (k, t) { var a = all.filter(function (p) { return p.kind === k; }); return '<div class="row"><h2 style="flex:1">' + t + '</h2><button class="btn s" data-add="' + k + '">＋ Add ' + (k === 'kid' ? 'a kid' : 'a pet') + '</button></div><div class="fam-grid">' + (a.length ? a.map(function (p) { return '<button class="fam-card ' + k + '" data-id="' + esc(p.id) + '"><span class="fam-av">' + ico(p) + '</span><b class="ell">' + esc(p.name) + '</b><span class="xs mut ell">' + esc(p.species || '') + (p.born ? ' · ' + age(p.born) : '') + '</span><span class="xs ell">' + p.owners.slice(0, 3).map(mname).map(esc).join(' & ') + '</span><span class="xs mut">🔒 ' + VIS[p.vis] + '</span></button>'; }).join('') : '<div class="mut sm fam-empty">None yet.</div>') + '</div>'; };
+    var sec = function (k, t) { var a = all.filter(function (p) { return p.kind === k; }); return '<div class="row"><h2 style="flex:1">' + t + '</h2><button class="btn s" data-add="' + k + '">＋ Add ' + (k === 'kid' ? 'a kid' : 'a pet') + '</button></div><div class="fam-grid">' + (a.length ? a.map(function (p) { return '<button class="fam-card ' + k + '" data-id="' + esc(p.id) + '"><span class="fam-av">' + avh(p) + '</span><b class="ell">' + esc(p.name) + '</b><span class="xs mut ell">' + esc(p.species || '') + (p.born ? ' · ' + age(p.born) : '') + '</span><span class="xs ell">' + p.owners.slice(0, 3).map(mname).map(esc).join(' & ') + '</span><span class="xs mut">🔒 ' + VIS[p.vis] + '</span></button>'; }).join('') : '<div class="mut sm fam-empty">None yet.</div>') + '</div>'; };
     main.innerHTML = '<div class="view fam"><h1>Pets &amp; Kids</h1><p class="sm mut">Add the little ones in your life with their owners (like Mom and Dad). Owners post photos, updates and milestones. You choose who sees each one.</p>' + (err ? '<div class="card sm">' + esc(err) + '</div>' : '') + sec('pet', 'Pets') + sec('kid', 'Kids') + '</div>'; foot(main);
     main.querySelectorAll('[data-add]').forEach(function (b) { b.onclick = function () { editProfile(null, b.dataset.add, function (p) { famOne(main, p); }); }; });
-    main.querySelectorAll('.fam-card').forEach(function (b) { b.onclick = function () { famOne(main, all.find(function (p) { return p.id === b.dataset.id; })); }; });
+    loadImgs(main); main.querySelectorAll('.fam-card').forEach(function (b) { b.onclick = function () { famOne(main, all.find(function (p) { return p.id === b.dataset.id; })); }; });
   }
   V.family = famList;
 
@@ -183,7 +186,7 @@
     main.querySelectorAll('.kar-song').forEach(function (b) { b.onclick = function () { karOne(main, b.dataset.id); }; });
   }
   V.karaoke = karList;
-  IC.v48 = { F: F, K: K, splitParts: splitParts, parseLrc: parseLrc };
+  IC.v48 = { F: F, K: K, splitParts: splitParts, parseLrc: parseLrc, putFile: putFile, fileUrl: fileUrl, lrclib: lrclib, decode: decode, wav: wav, uid: uid, mname: mname, foot: foot, LS: LS, SV: SV, NEED: NEED };
 
   // ---------- entry points: More list + Play page ----------
   var more0 = V.more;
@@ -197,13 +200,13 @@
   'use strict';
   var IC = window.IC; if (!IC || !IC.V) return;
   var LSK = 'ic.v1.decor', snd = function (e) { IC.sound && IC.sound.play(e); };
-  var EMO = [['wave', '👋', 'Wave'], ['laugh', '😂', 'Laugh'], ['love', '❤️', 'Love'], ['dance', '💃', 'Dance'], ['cheer', '🎉', 'Cheer'], ['sit', '🪑', 'Sit']];
+  var EMO = [['wave', 'wave', 'Wave'], ['laugh', 'laugh', 'Laugh'], ['love', 'love', 'Love'], ['dance', 'dance', 'Dance'], ['cheer', 'cheer', 'Cheer'], ['sit', 'sit', 'Sit']];
   var DECOR = [['plant', 'Plant'], ['lamp', 'Lamp'], ['rug', 'Rug'], ['poster', 'Poster'], ['trophy', 'Trophy'], ['books', 'Books'], ['neon', 'Neon sign'], ['cat', 'Cat bed']];
-  function pop(el, txt, cls) { var b = document.createElement('span'); b.className = 'emo ' + (cls || ''); b.textContent = txt; el.appendChild(b); setTimeout(function () { b.remove(); }, 1800); }
+  function pop(el, txt, cls) { var b = document.createElement('span'); b.className = 'emo ' + (cls || ''); b.innerHTML = '<img alt="" src="img/emo/' + txt + '.webp">'; el.appendChild(b); setTimeout(function () { b.remove(); }, 1800); }
   function townUp(w) {
     if (w._v48) return; w._v48 = 1; var me = w.querySelector('.wf.me');
     var bar = document.createElement('div'); bar.className = 'emobar'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Emotes');
-    bar.innerHTML = EMO.map(function (e) { return '<button class="emob" data-e="' + e[0] + '" aria-label="' + e[2] + '"><span>' + e[1] + '</span><i>' + e[2] + '</i></button>'; }).join('');
+    bar.innerHTML = EMO.map(function (e) { return '<button class="emob" data-e="' + e[0] + '" aria-label="' + e[2] + '"><span><img alt="" src="img/emo/' + e[1] + '.webp"></span><i>' + e[2] + '</i></button>'; }).join('');
     w.insertAdjacentElement('afterend', bar);
     bar.querySelectorAll('.emob').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); if (!me) return; var e = b.dataset.e; snd('tap');
       if (e === 'sit') { me.classList.toggle('sit'); return; } me.classList.remove('sit'); me.classList.remove('dance', 'jump'); void me.offsetWidth; me.classList.add(e === 'dance' ? 'dance' : 'jump'); setTimeout(function () { me.classList.remove('dance', 'jump'); }, 1600);
@@ -227,7 +230,7 @@
     w.addEventListener('click', function (e) { if (!pick || e.target.closest('button,.boom')) return; var r = w.getBoundingClientRect(); if (mine.length >= 16) return IC.ui.toast('Room is full (16 items).'); mine.push({ k: pick, x: Math.round((e.clientX - r.left) / r.width * 100), y: Math.round((e.clientY - r.top) / r.height * 100) }); save(); draw(); snd('ok'); });
     draw();
   }
-  function scan() { var w = document.querySelector('#app .world'); if (!w) return; if (w.classList.contains('room')) roomUp(w); else townUp(w); }
+  function scan() { var w = document.querySelector('#app .world'); if (!w) return; if (w.classList.contains('room')) (IC.roomUp49 || roomUp)(w); else townUp(w); }
   var busy = 0; new MutationObserver(function () { if (!busy) { busy = 1; requestAnimationFrame(function () { busy = 0; scan(); }); } }).observe(document.getElementById('app'), { childList: true, subtree: true });
 })();
 

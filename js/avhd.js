@@ -168,7 +168,7 @@
   }
 
   // ---------- 0.4.8 eyewear: original takes on classic frame styles (no brands) ----------
-  const TINT = { clear: ['rgba(210,235,255,.16)', 'rgba(255,255,255,.10)'], smoke: ['#1a1d26', '#3a4258'], amber: ['#6b3a0e', '#d98a2b'], rose: ['#7a2a44', '#f28aa8'], ocean: ['#0d2c5a', '#4aa8d8'], emerald: ['#0d3a2a', '#3fbf8a'], mirror: ['#c9d6e8', '#5a6a8a'], sunset: ['#5a1a6a', '#ff9a3a'] };
+  const TINT = { clear: ['rgba(200,230,255,.34)', 'rgba(255,255,255,.22)'], smoke: ['#1a1d26', '#3a4258'], amber: ['#6b3a0e', '#d98a2b'], rose: ['#7a2a44', '#f28aa8'], ocean: ['#0d2c5a', '#4aa8d8'], emerald: ['#0d3a2a', '#3fbf8a'], mirror: ['#c9d6e8', '#5a6a8a'], sunset: ['#5a1a6a', '#ff9a3a'] };
   const GFRAME = ['#15121a', '#c9a227', '#b8c2cc', '#7a3a24', '#8a1c2c', '#1f3a6a', '#f4f1ea', '#d0789a'];
   function lens(L, sp, dark) {
     const t = TINT[sp.tint || (dark ? 'smoke' : 'clear')] || TINT.clear, b = L.getBounds ? null : null;
@@ -199,10 +199,12 @@
     const L = new Path2D(); ex.forEach((e, i) => L.addPath(shape(e, i)));
     lens(L, sp, sun);
     const thick = t === 'wayfarer' || t === 'square' ? 5 : t === 'clubmaster' ? 2 : 2.6;
-    x.strokeStyle = fc; x.lineWidth = thick; x.stroke(L);
+    // 0.4.9: bold frame + light rim so glasses read at Town scale (about 1/3 size)
+    x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = Math.max(4.5, thick * 1.7) + 3.5; x.stroke(L);
+    x.strokeStyle = fc; x.lineWidth = Math.max(4.5, thick * 1.7); x.stroke(L);
     if (t === 'clubmaster') ex.forEach(e => { x.beginPath(); x.moveTo(e - 16, y - 7); x.quadraticCurveTo(e, y - 13, e + 16, y - 8); x.strokeStyle = fc === '#c9a227' ? '#15121a' : fc; x.lineWidth = 6; x.stroke(); });
     if (t === 'aviator' && !S) { line([[95, y - 9], [105, y - 9]], fc, 2); line([[95, y - 4], [105, y - 4]], fc, 1.6); }
-    if (!S) { x.beginPath(); x.moveTo(ex[0] + 13, y - 4); x.quadraticCurveTo(100, y - 9, ex[1] - 13, y - 4); x.strokeStyle = fc; x.lineWidth = Math.max(2.4, thick - 1); x.stroke(); line([[ex[0] - 15, y - 5], [50, y - 6]], fc, 3); line([[ex[1] + 15, y - 5], [150, y - 6]], fc, 3); }
+    if (!S) { x.beginPath(); x.moveTo(ex[0] + 13, y - 4); x.quadraticCurveTo(100, y - 9, ex[1] - 13, y - 4); x.strokeStyle = fc; x.lineWidth = Math.max(4, thick * 1.3); x.stroke(); line([[ex[0] - 15, y - 5], [50, y - 6]], fc, 4.5); line([[ex[1] + 15, y - 5], [150, y - 6]], fc, 4.5); }
     else { line([[ex[0] - 15, y - 5], [72, y - 3]], fc, 3.2); line([[ex[0] + 15, y - 4], [150, y]], fc, 2.4); }
     if (sp.chain && !S) { x.beginPath(); x.moveTo(50, y - 4); x.quadraticCurveTo(46, 150, 64, 160); x.moveTo(150, y - 4); x.quadraticCurveTo(154, 150, 136, 160); x.setLineDash([2, 2]); x.strokeStyle = '#f2c84b'; x.lineWidth = 2; x.stroke(); x.setLineDash([]); }
   }
