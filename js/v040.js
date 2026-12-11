@@ -109,6 +109,7 @@
       if (sp.hat === 'cap') { R(4, 1, 8, 3, '#d94848'); if (!back) R(4, 4, 8, 1, '#a33030'); } if (sp.hat === 'beanie') { R(4, 0, 8, 4, '#3a8f7a'); R(4, 3, 8, 1, '#2d6e5e'); } if (sp.hat === 'band') R(4, 4, 8, 1, '#e8433a'); if (sp.hat === 'crown') { R(4, 0, 8, 2, gold); P(5, 0, '#d63a6a'); P(10, 0, '#3aa0d6'); }
       if (sp.item && sp.item !== 'none' && !back) { const c = itemCol(sp.item); if (sp.item === 'rookshield') { R(0, 12, 3, 5, c); } else if (sp.item === 'lantern') { R(13, 19 + up, 3, 3, c); } else R(15, 9 + up, 1, 10, c); }
     }
+    if (IC.pixx) IC.pixx.person(g, R, P, sp, dir, fr, { sk, sk2, hc, hl, sh, sh2, eye, up });
     const o = g.map(r => r.slice());
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!g[y][x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => (g[y + b] || [])[x + a])) o[y][x] = '#120e16';
     return o;

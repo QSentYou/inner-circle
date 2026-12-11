@@ -35,3 +35,29 @@ begin
 end $$;
 revoke all on function public.squad_save(uuid[]) from public, anon;
 grant execute on function public.squad_save(uuid[]) to authenticated;
+
+-- ============ Avatar creator 0.4.6: new fields (eyes, beard, fit), new hair styles, 5 free gear items ============
+-- Old saved avatars stay valid: every old value is still accepted and means the same thing.
+create or replace function public.avatar_save(p_spec jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare u text[]; k text; v jsonb;
+begin
+  if not public.is_member() then raise exception 'members only'; end if;
+  if p_spec is null or jsonb_typeof(p_spec) <> 'object' then raise exception 'bad avatar'; end if;
+  for k, v in select * from jsonb_each(p_spec) loop
+    if k not in ('skin', 'hair', 'hc', 'shirt', 'item', 'hat', 'extra', 'eyes', 'beard', 'fit') then raise exception 'bad avatar field'; end if;
+    if k in ('skin', 'hc', 'shirt') and (jsonb_typeof(v) <> 'number' or (v #>> '{}') !~ '^[0-9]{1,2}$') then raise exception 'bad avatar number'; end if;
+    if k = 'hair' and (jsonb_typeof(v) <> 'string' or (v #>> '{}') not in ('short', 'long', 'spiky', 'bun', 'mohawk', 'bald', 'afro', 'curly', 'ponytail', 'sidepart', 'braids')) then raise exception 'bad hair'; end if;
+    if k = 'eyes' and (jsonb_typeof(v) <> 'string' or (v #>> '{}') not in ('dot', 'wide', 'sharp', 'glow', 'shades', 'scar')) then raise exception 'bad eyes'; end if;
+    if k = 'beard' and (jsonb_typeof(v) <> 'string' or (v #>> '{}') not in ('none', 'stubble', 'mustache', 'goatee', 'beard')) then raise exception 'bad beard'; end if;
+    if k = 'fit' and (jsonb_typeof(v) <> 'string' or (v #>> '{}') not in ('tee', 'jacket', 'hoodie', 'suit', 'tactical', 'armor')) then raise exception 'bad outfit'; end if;
+    if k in ('item', 'hat', 'extra') and (jsonb_typeof(v) <> 'string' or (v #>> '{}') !~ '^[a-z]{2,16}$') then raise exception 'bad item'; end if;
+  end loop;
+  -- game unlocks stay as before; the five new gear items are free for everyone
+  u := public._avatar_unlocks(auth.uid()) || array['katana', 'pistol', 'rifle', 'axe', 'staff'];
+  if coalesce(p_spec ->> 'item', 'none') <> all(u) or coalesce(p_spec ->> 'hat', 'none') <> all(u) or coalesce(p_spec ->> 'extra', 'none') <> all(u) then raise exception 'item not unlocked yet'; end if;
+  insert into public.pixel_avatars (member, spec, updated_at) values (auth.uid(), p_spec, now())
+    on conflict (member) do update set spec = excluded.spec, updated_at = now();
+end $$;
+revoke all on function public.avatar_save(jsonb) from public, anon;
+grant execute on function public.avatar_save(jsonb) to authenticated;

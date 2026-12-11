@@ -41,6 +41,7 @@
     if (it === 'harpoon') { R(15, 2, 1, 16, '#8a6a42'); P(14, 2, '#cfd6dc'); P(16, 2, '#cfd6dc'); P(15, 1, '#cfd6dc'); }
     if (it === 'voltblaster') { R(13, 11, 5, 2, '#5a6578'); P(18, 11, '#5ad1ff'); P(14, 13, '#5a6578'); P(16, 10, '#5ad1ff'); }
     if (it === 'rookshield') { R(2, 9, 4, 5, '#9aa3ad'); R(3, 10, 2, 2, '#4a6fb3'); R(2, 8, 1, 1, '#9aa3ad'); R(5, 8, 1, 1, '#9aa3ad'); }
+    if (IC.pixx) IC.pixx.mini(g, R, P, sp, { sk, hc, sh, dk });
     const o = g.map(r => r.slice());
     for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (!g[y][x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => (g[y + b] || [])[x + a])) o[y][x] = '#120e16';
     return o;
