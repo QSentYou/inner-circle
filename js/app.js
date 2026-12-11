@@ -281,7 +281,7 @@
   let cur = 'chart', chart = null;
   const TABS = [['chart', 'Chart'], ['feed', 'Feed'], ['photos', 'Photos'], ['diary', 'Journal'], ['chat', 'Chat'], ['ask', 'Ask'], ['play', 'Play'], ['more', 'More']];
   function shell() {
-    app.innerHTML = '<header class="hdr"><div class="brand" style="color:var(--acc)">' + svg('logo') + '<span>The Inner Circle</span></div>' + (D.mode === 'demo' ? '<span class="pill" title="Demo mode: data stays in this browser">DEMO</span>' : '') + '<span class="sp"></span><button class="ib" id="nb" aria-label="Notifications" title="Notifications"></button><button class="ib" id="mu" aria-label="Sound" title="Sound on/off"></button><button class="ib" id="tb" aria-label="Themes" title="Themes">' + svg('theme') + '</button><button class="ib" id="pb" aria-label="My profile">' + ui.av(ui.me) + '</button></header>' +
+    app.innerHTML = '<header class="hdr"><div class="brand" style="color:var(--acc)">' + svg('logo') + '<span>The Inner Circle</span></div>' + (D.mode === 'demo' ? '<span class="pill" title="Demo mode: data stays in this browser">DEMO</span>' : '') + '<span class="sp"></span><button class="ib" id="bx" type="button" aria-label="My music: tap to play or pause, hold to choose songs" title="My music (tap: play or pause, hold: choose songs)"><img alt="" src="img/px/boombox.webp"></button><button class="ib" id="nb" aria-label="Notifications" title="Notifications"></button><button class="ib" id="mu" aria-label="Sound" title="Sound on/off"></button><button class="ib" id="tb" aria-label="Themes" title="Themes">' + svg('theme') + '</button><button class="ib" id="pb" aria-label="My profile">' + ui.av(ui.me) + '</button></header>' +
       '<main id="main"></main><nav class="tabs">' + TABS.map(t => '<button class="tab" data-v="' + t[0] + '">' + svg(t[0]) + '<span>' + t[1] + '</span></button>').join('') + '</nav>';
     app.querySelectorAll('.tab').forEach(b => b.onclick = () => go(b.dataset.v));
     app.querySelector('#tb').onclick = themes;
@@ -301,7 +301,7 @@
     const dt = app.querySelector('.tab[data-v=diary] span'); if (dt) dt.textContent = IC.jname();
     const ct = app.querySelector('.tab[data-v=chart] span'); if (ct) ct.textContent = IC.gw().tab;
     IC.notes && IC.notes.refresh();
-    if (chart) { chart.destroy(); chart = null; }
+    if (chart) { chart.destroy(); chart = null; } if (IC._chart) { try { IC._chart.destroy(); } catch (e) { } IC._chart = null; }
     IC.scene.warp(); scrollTo(0, 0);
     const main = app.querySelector('#main'); main.className = v === 'photos' || v === 'diary' || v === 'play' ? 'wide' : '';
     await (V[v] || V.chart)(main);
@@ -376,7 +376,7 @@
       const y = el.querySelector('[data-yt]'); if (y) y.onclick = () => { y.parentNode.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + y.dataset.yt + '?autoplay=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Video"></iframe>'; };
       el.querySelectorAll('[data-e]').forEach(b => b.onclick = async () => { const a = p.reactions[b.dataset.e] = p.reactions[b.dataset.e] || []; const i = a.indexOf(ui.me.id); i >= 0 ? a.splice(i, 1) : a.push(ui.me.id); await D.put('posts', p); b.classList.toggle('on', i < 0); b.textContent = b.dataset.e + ' ' + (a.length || ''); });
       const cms = el.querySelector('.cms');
-      const rc = () => { cms.innerHTML = (p.comments || []).map(c => '<div class="cm"><b>' + ui.esc((ui.mem(c.by) || {}).name || '?') + '</b> ' + ui.fmt(c.text) + ' <span class="xs mut">' + ui.ago(c.at) + '</span></div>').join('') + '<div class="send"><input type="text" placeholder="Comment" aria-label="Comment"><button class="btn s">Send</button></div>'; const i = cms.querySelector('input'); const s = async () => { if (!i.value.trim()) return; (p.comments = p.comments || []).push({ id: IC.uid(), by: ui.me.id, text: i.value.trim(), at: Date.now() }); await D.put('posts', p); rc(); el.querySelector('[data-c]').textContent = '💬 ' + p.comments.length; }; cms.querySelector('button').onclick = s; i.onkeydown = e => e.key === 'Enter' && s(); };
+      const rc = f => { cms.innerHTML = (p.comments || []).map(c => '<div class="cm"><b>' + ui.esc((ui.mem(c.by) || {}).name || '?') + '</b> ' + ui.fmt(c.text) + ' <span class="xs mut">' + ui.ago(c.at) + '</span></div>').join('') + '<div class="send"><input type="text" placeholder="Comment" aria-label="Comment"><button class="btn s">Send</button></div>'; const i = cms.querySelector('input'); if (f) i.focus(); const s = async () => { const tv = i.value.trim(); if (!tv) return; i.value = ''; (p.comments = p.comments || []).push({ id: IC.uid(), by: ui.me.id, text: tv, at: Date.now() }); await D.put('posts', p); rc(true); el.querySelector('[data-c]').textContent = '💬 ' + p.comments.length; }; cms.querySelector('button').onclick = s; i.onkeydown = e => e.key === 'Enter' && s(); };
       el.querySelector('[data-c]').onclick = () => { cms.hidden = !cms.hidden; if (!cms.hidden) rc(); };
       const del = el.querySelector('[data-del]'); if (del) del.onclick = async () => { if (confirm('Delete this post?')) { await D.remove('posts', p.id); el.remove(); } };
     }
@@ -413,33 +413,38 @@
   };
 
   V.chat = async main => {
-    const msgs = (await D.list('chat')).sort((a, b) => a.at - b.at);
-    main.innerHTML = '<div class="view chatbox"><div class="row"><h1 style="flex:1">Chat Room</h1><button class="btn g s" id="dmb">Messages</button></div><div class="msgs" id="ms" aria-live="polite">' + msgs.map(m => { const u = ui.mem(m.by) || { name: '?', accent: '#666' }; return '<div class="msg' + (m.by === ui.me.id ? ' me' : '') + '">' + ui.av(u) + '<div class="bub"><div class="who">' + ui.esc(u.name) + ' · ' + ui.ago(m.at) + '</div>' + ui.fmt(m.text) + '</div></div>'; }).join('') + ui.footer() + '</div><div class="send"><input type="text" id="ci" placeholder="Message the circle" aria-label="Message" maxlength="1000"><button class="btn" id="cs">Send</button></div></div>';
-    const ms = main.querySelector('#ms'); ms.scrollTop = ms.scrollHeight;
+    const getMsgs = async () => (await D.list('chat')).sort((a, b) => a.at - b.at);
+    let sig = '', sending = false;
+    main.innerHTML = '<div class="view chatbox"><div class="row"><h1 style="flex:1">Chat Room</h1><button class="btn g s" id="onl" aria-label="Who is online">● Online</button><button class="btn g s" id="dmb">Messages</button></div><div class="msgs" id="ms" aria-live="polite"></div><div class="send"><input type="text" id="ci" placeholder="Message the circle" aria-label="Message" maxlength="1000" autocomplete="off" enterkeyhint="send"><button class="btn" id="cs">Send</button></div></div>';
+    const ms = main.querySelector('#ms');
+    // Only the message list is redrawn. The input is never replaced, so typing, focus and the keyboard are untouched.
+    const draw = (list) => { const s = list.map(m => m.id).join(','); if (s === sig) return; const first = sig === ''; sig = s; const atB = first || ms.scrollHeight - ms.scrollTop - ms.clientHeight < 90; ms.innerHTML = list.map(m => { const u = ui.mem(m.by) || { name: '?', accent: '#666' }; return '<div class="msg' + (m.by === ui.me.id ? ' me' : '') + '">' + ui.av(u) + '<div class="bub"><div class="who">' + ui.esc(u.name) + ' · ' + ui.ago(m.at) + '</div>' + ui.fmt(m.text) + '</div></div>'; }).join('') + ui.footer(); if (atB) ms.scrollTop = ms.scrollHeight; };
+    draw(await getMsgs());
     main.querySelector('#dmb').onclick = () => { IC.dmPeer = null; go('dm'); };
-    const s = async () => { const i = main.querySelector('#ci'); const v = i.value.trim(); if (!v) return; await D.put('chat', { id: IC.uid(), by: ui.me.id, text: v, at: Date.now() }); await V.chat(main); main.querySelector('#ci').focus(); };
-    main.querySelector('#cs').onclick = s; main.querySelector('#ci').onkeydown = e => e.key === 'Enter' && s();
+    const s = async () => { const i = main.querySelector('#ci'); if (!i || sending) return; const v = i.value.trim(); if (!v) return; sending = true; i.value = ''; try { await D.put('chat', { id: IC.uid(), by: ui.me.id, text: v, at: Date.now() }); draw(await getMsgs()); ms.scrollTop = ms.scrollHeight; } catch (e) { if (!i.value) i.value = v; ui.toast((e && e.message) || 'Could not send.'); } sending = false; };
+    main.querySelector('#cs').onclick = s; main.querySelector('#ci').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); s(); } };
     clearInterval(V._chatPoll);
-    if (D.mode !== 'demo') V._chatPoll = setInterval(async () => {
+    V._chatPoll = setInterval(async () => {
       if (cur !== 'chat' || !document.body.contains(ms)) return clearInterval(V._chatPoll);
-      const n = (await D.list('chat')).sort((a, b) => a.at - b.at); const last = n[n.length - 1], prev = msgs[msgs.length - 1];
-      if (n.length !== msgs.length || (last && prev && last.id !== prev.id)) { const i = main.querySelector('#ci'), v = i.value, f = document.activeElement === i; await V.chat(main); const j = main.querySelector('#ci'); j.value = v; if (f) j.focus(); }
+      try { draw(await getMsgs()); } catch (e) { }
     }, 5000);
   };
 
   V.ask = async main => {
     const asks = (await D.list('asks')).sort((a, b) => (a.solved - b.solved) || (b.votes.length - a.votes.length) || (b.at - a.at));
     main.innerHTML = '<div class="view"><h1>Ask the Crew</h1><div class="card"><textarea id="aq" placeholder="What do you need help with?" aria-label="Your question" style="min-height:60px"></textarea><div class="row" style="margin-top:8px"><span class="sp"></span><button class="btn s" id="ap">Ask</button></div></div>' +
-      asks.map(a => { const m = ui.mem(a.by) || { name: '?' }; return '<div class="card row" style="align-items:flex-start" data-id="' + a.id + '"><button class="re vote' + (a.votes.includes(ui.me.id) ? ' on' : '') + '" data-v aria-label="Upvote">▲<b>' + a.votes.length + '</b></button><div style="flex:1;cursor:pointer" data-o><div style="font-weight:600">' + ui.fmt(a.q) + '</div><div class="xs mut" style="margin-top:4px">' + ui.esc(m.name) + ' · ' + ui.ago(a.at) + ' · ' + a.answers.length + ' answer' + (a.answers.length === 1 ? '' : 's') + (a.solved ? ' · <span style="color:var(--acc)">✓ Solved</span>' : '') + '</div></div></div>'; }).join('') + ui.footer() + '</div>';
+      asks.map(a => { const m = ui.mem(a.by) || { name: '?' }; return '<div class="card row" style="align-items:flex-start" data-id="' + a.id + '"><button class="re vote' + (a.votes.includes(ui.me.id) ? ' on' : '') + '" data-v aria-label="Upvote">▲<b>' + a.votes.length + '</b></button><div style="flex:1;cursor:pointer" data-o><div style="font-weight:600">' + ui.fmt(a.q) + '</div><div class="xs mut" style="margin-top:4px">' + ui.esc(m.name) + ' · ' + ui.ago(a.at) + ' · ' + a.answers.length + ' answer' + (a.answers.length === 1 ? '' : 's') + (a.solved ? ' · <span style="color:var(--acc)">✓ Solved</span>' : '') + '</div></div>' + (a.by === ui.me.id || ui.me.role === 'admin' ? '<button class="btn g s" data-del aria-label="Delete this question">Delete</button>' : '') + '</div>'; }).join('') + ui.footer() + '</div>';
     main.querySelector('#ap').onclick = async () => { const q = main.querySelector('#aq').value.trim(); if (!q) return; await D.put('asks', { id: IC.uid(), by: ui.me.id, at: Date.now(), q, votes: [], solved: false, answers: [] }); V.ask(main); };
     main.querySelectorAll('[data-id]').forEach(el => { const a = asks.find(x => x.id === el.dataset.id);
       el.querySelector('[data-v]').onclick = async () => { const i = a.votes.indexOf(ui.me.id); i >= 0 ? a.votes.splice(i, 1) : a.votes.push(ui.me.id); await D.put('asks', a); V.ask(main); };
-      el.querySelector('[data-o]').onclick = () => openAsk(a, () => V.ask(main)); });
+      el.querySelector('[data-o]').onclick = () => openAsk(a, () => V.ask(main));
+      const dl = el.querySelector('[data-del]'); if (dl) dl.onclick = async e => { e.stopPropagation(); if (await IC.ui.confirmSheet('Delete this question?', 'It and all its answers will be removed for everyone.', 'Delete')) { try { await D.remove('asks', a.id); ui.toast('Deleted.'); V.ask(main); } catch (er) { ui.toast(er.message || 'Could not delete.'); } } }; });
   };
   function openAsk(a, done) {
     const can = a.by === ui.me.id || ui.me.role === 'admin';
-    ui.modal('<h2>' + ui.fmt(a.q) + '</h2><div class="xs mut">' + ui.esc((ui.mem(a.by) || {}).name || '') + ' · ' + ui.ago(a.at) + '</div><div style="margin-top:10px">' + (a.answers.map(x => '<div class="cm"><b>' + ui.esc((ui.mem(x.by) || {}).name || '?') + '</b> ' + ui.fmt(x.text) + ' <span class="xs mut">' + ui.ago(x.at) + '</span></div>').join('') || '<div class="mut sm">No answers yet.</div>') + '</div><textarea id="an" placeholder="Your answer" aria-label="Your answer" style="margin-top:10px;min-height:60px"></textarea><div class="row" style="margin-top:8px">' + (can ? '<button class="btn g s" id="sv">' + (a.solved ? 'Reopen' : 'Mark solved') + '</button>' : '') + '<span class="sp"></span><button class="btn s" id="sa">Answer</button></div>', (md, close) => {
+    ui.modal('<h2>' + ui.fmt(a.q) + '</h2><div class="xs mut">' + ui.esc((ui.mem(a.by) || {}).name || '') + ' · ' + ui.ago(a.at) + '</div><div style="margin-top:10px">' + (a.answers.map(x => '<div class="cm"><b>' + ui.esc((ui.mem(x.by) || {}).name || '?') + '</b> ' + ui.fmt(x.text) + ' <span class="xs mut">' + ui.ago(x.at) + '</span></div>').join('') || '<div class="mut sm">No answers yet.</div>') + '</div><textarea id="an" placeholder="Your answer" aria-label="Your answer" style="margin-top:10px;min-height:60px"></textarea><div class="row" style="margin-top:8px">' + (can ? '<button class="btn g s" id="sv">' + (a.solved ? 'Reopen' : 'Mark solved') + '</button><button class="btn g s" id="adl">Delete</button>' : '') + '<span class="sp"></span><button class="btn s" id="sa">Answer</button></div>', (md, close) => {
       md.querySelector('#sa').onclick = async () => { const t = md.querySelector('#an').value.trim(); if (!t) return; a.answers.push({ id: IC.uid(), by: ui.me.id, text: t, at: Date.now() }); await D.put('asks', a); close(); done(); openAsk(a, done); };
+      const adl = md.querySelector('#adl'); if (adl) adl.onclick = async () => { if (await IC.ui.confirmSheet('Delete this question?', 'It and all its answers will be removed for everyone.', 'Delete')) { try { await D.remove('asks', a.id); close(); ui.toast('Deleted.'); done(); } catch (er) { ui.toast(er.message || 'Could not delete.'); } } };
       const sv = md.querySelector('#sv'); if (sv) sv.onclick = async () => { a.solved = !a.solved; await D.put('asks', a); close(); done(); };
     });
   }

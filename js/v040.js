@@ -164,7 +164,7 @@
   X.facePicker = facePicker; X.musicPicker = musicPicker;
 
   // ---------------- walkable spaces ----------------
-  const HUBS = { galaxy: 1, cyberpunk: 1, conspiracy: 1, vr: 1, arcade: 1, wildroutes: 1 };
+  const HUBS = { galaxy: 1, cyberpunk: 1, conspiracy: 1, vr: 1, arcade: 1, wildroutes: 1, sky: 1, dropzone: 1, y2k: 1, drivein: 1 };
   const DOORS = [['dm', 'Messages', 20, 30], ['mail', 'Mailbox', 80, 30], ['gallery', 'Gallery', 14, 60], ['museum', 'Museum', 86, 60], ['room', 'My Room', 50, 88]];
   const ROOMS = { dm: 'room-mail', mail: 'room-mail', gallery: 'room-gallery', museum: 'room-gallery', room: 'room-room' };
   const theme = () => document.body.dataset.theme || 'galaxy';
@@ -300,7 +300,7 @@
       });
     }
     function showReply() { const r = $('#rp'); if (!r) return; const m = st.reply && data.msgs.find(x => x.id === st.reply); r.hidden = !m; if (m) { r.innerHTML = '<span class="xs" style="flex:1;min-width:0" class="ell">Replying to ' + esc(m.by === me ? 'yourself' : u.name) + ': ' + esc((m.text || '[' + m.kind + ']').slice(0, 60)) + '</span><button class="x sx" aria-label="Cancel reply">✕</button>'; r.querySelector('.x').onclick = () => { st.reply = null; showReply(); }; } }
-    async function send(o) { try { await X.send(peer, Object.assign({ reply: st.reply }, o)); st.reply = null; showReply(); snd('ok'); await draw(true); } catch (e) { ui.toast(e.message); } }
+    async function send(o) { try { await X.send(peer, Object.assign({ reply: st.reply }, o)); st.reply = null; showReply(); snd('ok'); await draw(true); } catch (e) { const c0 = $('#ci'); if (o && o.text && c0 && !c0.value) c0.value = o.text; ui.toast(e.message); } }
     const ci = $('#ci');
     if (ci) {
       let lastT = 0; ci.oninput = () => { if (Date.now() - lastT > 3000) { lastT = Date.now(); X.mark(peer, true).catch(() => { }); } };

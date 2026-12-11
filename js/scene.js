@@ -85,8 +85,8 @@
       if (tgt) { cam.x += (tgt.x - cam.x) * .08; cam.y += (tgt.y - cam.y) * .08; cam.z += (tgt.z - cam.z) * .08; if (Math.abs(tgt.x - cam.x) < 1 && Math.abs(tgt.z - cam.z) < .01) { const m = tgt.m; tgt = null; m && onPick(m); } }
       g.clearRect(0, 0, w, h);
       for (const s of bgStars) { const x = (s.x - cam.x * s.d) * cam.z * .6 + w / 2, y = (s.y - cam.y * s.d) * cam.z * .6 + h / 2; g.fillStyle = 'rgba(220,230,255,' + (.35 + .3 * Math.sin(t / 900 + s.x)) + ')'; g.fillRect(x, y, s.s, s.s); }
-      g.lineWidth = 1;
-      for (const [a, b] of links) { const A = byId[a], B = byId[b]; if (!A || !B) continue; const p = pos(A), q = pos(B); const gr = g.createLinearGradient(p.x, p.y, q.x, q.y); gr.addColorStop(0, A.accent + 'aa'); gr.addColorStop(1, B.accent + 'aa'); g.strokeStyle = gr; g.setLineDash([4, 6]); g.lineDashOffset = -t / 60; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); }
+      g.lineWidth = 1; if (opts && opts.under) opts.under(g, pos, t);
+      for (const [a, b] of links) { const A = byId[a], B = byId[b]; if (!A || !B) continue; const p = pos(A), q = pos(B); if (opts && opts.link) { opts.link(g, p, q, t, A, B); continue; } const gr = g.createLinearGradient(p.x, p.y, q.x, q.y); gr.addColorStop(0, A.accent + 'aa'); gr.addColorStop(1, B.accent + 'aa'); g.strokeStyle = gr; g.setLineDash([4, 6]); g.lineDashOffset = -t / 60; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); }
       g.setLineDash([]);
       for (const m of members) {
         if (m.status !== 'approved') continue;
@@ -117,7 +117,7 @@
     };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('wheel', e => { e.preventDefault(); cam.z = Math.min(3, Math.max(.3, cam.z * (e.deltaY < 0 ? 1.1 : .9))); }, { passive: false });
-    return { destroy() { alive = false; ro.disconnect(); }, where(id) { const m = byId[id]; if (!m) return null; const p = pos(m), r = c.getBoundingClientRect(); return { x: r.left + p.x, y: r.top + p.y }; }, home() { warp(); tgt = { x: 0, y: 0, z: Math.min(1.2, Math.max(.55, Math.min(w, h) / 720)) }; } };
+    return { destroy() { alive = false; ro.disconnect(); }, focus(id) { const m = byId[id]; if (m && m.star) tgt = { x: m.star[0], y: m.star[1], z: 1.8 }; }, where(id) { const m = byId[id]; if (!m) return null; const p = pos(m), r = c.getBoundingClientRect(); return { x: r.left + p.x, y: r.top + p.y }; }, home() { warp(); tgt = { x: 0, y: 0, z: Math.min(1.2, Math.max(.55, Math.min(w, h) / 720)) }; } };
   }
 
   window.IC = window.IC || {};
