@@ -152,6 +152,7 @@ begin
   update public.saga_raids set party = x.party, hp = x.hp, dmg = x.dmg, ended_at = case when x.hp = 0 then now() else null end where id = p_raid;
   if x.hp = 0 then
     insert into public.saga_rewards (member, reward) select unnest(x.party), 'slayer' || x.boss on conflict do nothing;
+    insert into public.saga_rewards (member, reward) select unnest(x.party), case x.boss when 'flameking' then 'crown' when 'voidserpent' then 'wings' else 'goldchain' end on conflict do nothing;
   end if;
   return jsonb_build_object('hp', x.hp, 'party', to_jsonb(x.party), 'dmg', x.dmg);
 end $$;
