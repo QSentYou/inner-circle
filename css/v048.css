@@ -98,3 +98,11 @@
 .rloot{margin:10px 0;padding:18px;border-radius:16px;text-align:center;border:2px solid var(--rc);box-shadow:0 0 24px color-mix(in srgb,var(--rc) 60%,transparent);background:radial-gradient(circle,color-mix(in srgb,var(--rc) 25%,transparent),transparent 70%)}
 .rlr{font:900 14px system-ui;letter-spacing:.2em;text-transform:uppercase;color:var(--rc)}.rli{font:800 20px system-ui;margin-top:4px}
 .rtitle{display:inline-block;margin:2px 0 6px;padding:2px 10px;border-radius:999px;background:linear-gradient(90deg,#b46bff,#ffb52e);color:#120a1e;font:800 12px system-ui}
+
+.decp{width:40px!important;height:40px!important;transform:none!important;border-radius:12px!important;box-shadow:none!important;background-size:80% 80%!important;background-position:center!important;background-repeat:no-repeat!important}
+.decp.dec-neon{border:1px solid rgba(255,255,255,.14)!important;background:radial-gradient(ellipse 38% 22% at 50% 50%,transparent 70%,#ff4fa0 72% 82%,transparent 84%),rgba(255,255,255,.06)!important}
+.decp.dec-rug{background:radial-gradient(ellipse 44% 24% at 50% 50%,#8a1c2c 60%,#c9a227 62% 70%,transparent 72%),rgba(255,255,255,.06)!important}
+.decp.dec-poster{background:linear-gradient(160deg,#1f3a6a,#7a3aff 60%,#ff4fa0) center/50% 64% no-repeat,rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.14)!important}
+.decp.on{border-color:#f2c84b!important;box-shadow:0 0 0 2px rgba(242,200,75,.4)!important}
+.rdmg{transform:translateX(-50%);white-space:nowrap}@keyframes rdu{to{transform:translate(-50%,-60px);opacity:0}}
+.emobar{gap:4px}.emob{min-width:0;flex:1 1 0;max-width:72px;padding:6px 2px}
