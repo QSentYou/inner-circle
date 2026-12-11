@@ -76,7 +76,7 @@
 
   // ---------------- detailed pixel people (16x28, 3 directions, 3 walk frames) ----------------
   const PX = () => IC.pix, sCache = {};
-  const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v * f)))); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); };
+  const shade = (hex, f) => { hex = typeof hex === 'string' && hex[0] === '#' ? hex : '#808080'; const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v * f)))); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); };
   const PANTS = ['#3a3f58', '#4a3b2a', '#2b2b2b', '#2f5a8a', '#5a5a5a', '#6b2f3a'];
   function person(sp, dir, fr) {
     const W = 16, H = 28, g = Array.from({ length: H }, () => Array(W).fill(null)), R = (x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (i >= 0 && j >= 0 && i < W && j < H) g[j][i] = c; }, P = (x, y, c) => R(x, y, 1, 1, c);
@@ -136,23 +136,6 @@
     boom: (owner, label) => '<button class="boom' + (playing === owner && !audio.paused ? ' on' : '') + '" data-owner="' + esc(owner) + '" aria-label="' + esc(label || 'Play or stop profile music') + '"><img alt="" src="img/px/boombox.webp"><span class="notes" aria-hidden="true">♪ ♫</span></button>',
     wire(el) { el.querySelectorAll('.boom').forEach(b => b.onclick = e => { e.stopPropagation(); M.toggle(b.dataset.owner); }); }
   };
-  async function musicPicker() {
-    const e = X.mine(), cur = e.music_kind === 'track' ? e.music_ref : e.music_kind;
-    ui.modal('<h2>Profile music</h2><p class="sm mut">Plays when someone taps your boombox. Original tracks made for The Inner Circle. Nothing is embedded from YouTube or other sites, so it never gets blocked.</p><div class="list">' +
-      '<label class="it"><input type="radio" name="mu" value="none"' + (cur === 'none' ? ' checked' : '') + '> <span style="flex:1">No music</span></label>' +
-      Object.entries(TRACKS).map(([k, v]) => '<label class="it"><input type="radio" name="mu" value="' + k + '"' + (cur === k ? ' checked' : '') + '> <span style="flex:1">' + v + ' <span class="xs mut">original chiptune</span></span><button class="btn g s" data-pv="' + k + '">Preview</button></label>').join('') +
-      (IC.ui.me && IC.ui.me.role === 'admin' || e.music_kind === 'upload' ? '<label class="it"><input type="radio" name="mu" value="upload"' + (cur === 'upload' ? ' checked' : '') + '> <span style="flex:1">My upload' + (e.music_kind === 'upload' ? ': ' + esc(e.music_title) : '') + '</span><input type="file" id="muf" accept="audio/mpeg,audio/ogg,audio/mp4,audio/x-m4a,audio/aac,audio/wav" aria-label="Upload audio"></label>' : '') + '</div><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn s" id="mus">Save</button></div>', (md, close) => {
-      const pv = new Audio(); md.querySelectorAll('[data-pv]').forEach(b => b.onclick = ev => { ev.preventDefault(); pv.src = 'audio/' + b.dataset.pv + '.mp3'; pv.play(); setTimeout(() => pv.pause(), 8000); });
-      md.querySelector('#mus').onclick = async () => {
-        const v = (md.querySelector('input[name=mu]:checked') || {}).value || 'none', fl = (md.querySelector('#muf') || { files: [] }).files[0];
-        try {
-          if (v === 'upload') { if (fl) { if (fl.size > 8e6) throw new Error('That file is over 8 MB.'); const p = await D.putBlob(fl); await X.saveExtras({ music_kind: 'upload', music_ref: p, music_title: fl.name.replace(/\.[^.]+$/, '').slice(0, 60) }); } else if (e.music_kind !== 'upload') throw new Error('Choose a file first.'); }
-          else await X.saveExtras(v === 'none' ? { music_kind: 'none', music_ref: '', music_title: '' } : { music_kind: 'track', music_ref: v, music_title: TRACKS[v] });
-          pv.pause(); close(); ui.toast('Profile music saved.'); snd('ok');
-        } catch (er) { ui.toast(er.message); }
-      };
-    });
-  }
   async function facePicker() {
     const me = IC.ui.me, e = X.mine();
     ui.modal('<h2>How you appear</h2><p class="sm mut">Choose what shows next to your name everywhere: your pixel avatar, or a badge with your profile picture. Only people who can already see your real profile see the picture.</p><div class="row wrap" style="gap:12px">' +
@@ -161,7 +144,7 @@
       md.querySelectorAll('[data-f]').forEach(b => b.onclick = async () => { try { await X.saveExtras({ face: b.dataset.f }); close(); ui.toast('Saved.'); IC.go(window.__icCur || 'me'); } catch (er) { ui.toast(er.message); } });
     });
   }
-  X.facePicker = facePicker; X.musicPicker = musicPicker;
+  X.facePicker = facePicker;
 
   // ---------------- walkable spaces ----------------
   const HUBS = { galaxy: 1, cyberpunk: 1, conspiracy: 1, vr: 1, arcade: 1, wildroutes: 1, sky: 1, dropzone: 1, y2k: 1, drivein: 1 };
@@ -193,7 +176,7 @@
     clearInterval(el._t); const me = IC.ui.me, T = IC.town.TOWNS[theme()] || IC.town.TOWNS.galaxy, name = (DOORS.find(d => d[0] === kind) || [])[1];
     if (kind === 'dm') { IC.dmPeer = null; return IC.go('dm'); }
     let inner = '';
-    if (kind === 'room') { await X.loadExtras(); const e = X.mine(); inner = '<div class="rmme"><img class="pxp xl" alt="You" src="' + spriteUrl(PX().spec(me.id), 'F', 0) + '"><div class="rmboom">' + M.boom(me.id, 'Play or stop my music') + '<div class="xs">' + (e.music_kind === 'none' ? 'No music yet' : esc(e.music_title || TRACKS[e.music_ref] || 'My music')) + '</div></div></div><div class="row wrap rmbtns"><button class="btn s" id="rmav">Edit my avatar</button><button class="btn g s" id="rmmu">Profile music</button><button class="btn g s" id="rmfc">Picture or avatar</button></div>'; }
+    if (kind === 'room') { await X.loadExtras(); const e = X.mine(); inner = '<div class="rmme"><img class="pxp xl" alt="You" src="' + spriteUrl(PX().spec(me.id), 'F', 0) + '"><div class="rmboom">' + M.boom(me.id, 'Play or stop my music') + '<div class="xs">' + (e.music_kind === 'none' ? 'No music yet' : esc(e.music_title || TRACKS[e.music_ref] || 'My music')) + '</div></div></div><div class="row wrap rmbtns"><button class="btn s" id="rmav">Edit my avatar</button><button class="btn g s" id="rmfc">Picture or avatar</button></div>'; }
     else if (kind === 'mail') { const th = await X.threads().catch(() => []), rd = JSON.parse(localStorage.getItem('ic.dmread.' + me.id) || '{}'); const un = th.filter(t => t.last.by !== me.id && t.last.at > (rd[t.peer] || 0)); inner = '<div class="rmpanel"><b>' + (un.length ? un.length + ' new letter' + (un.length > 1 ? 's' : '') : 'No new mail') + '</b><div class="list">' + th.slice(0, 8).map(t => { const u = IC.ui.mem(t.peer) || { name: '?' }; return '<div class="it tap" data-peer="' + esc(t.peer) + '">' + IC.ui.av(u) + '<div style="flex:1;min-width:0"><b>' + esc(u.name) + '</b><div class="xs mut ell">' + esc(t.last.deleted ? 'Message unsent' : t.last.text || '[' + (t.last.kind || 'attachment') + ']') + '</div></div>' + (un.includes(t) ? '<span class="pill">NEW</span>' : '') + '</div>'; }).join('') + '</div></div>'; }
     else { const ps = (await D.list('photos').catch(() => [])).slice(0, kind === 'museum' ? 6 : 12); inner = '<div class="' + (kind === 'museum' ? 'museum' : 'gal') + '">' + (ps.map(p => '<button class="frame" data-ph="' + esc(p.id) + '"><img alt="' + esc(p.caption || 'Photo') + '" data-src="' + esc(p.id) + '"></button>').join('') || '<div class="rmpanel sm">No photos yet. Add some in Photos and they hang here.</div>') + '</div>'; setTimeout(async () => { for (const p of ps) { const i = el.querySelector('img[data-src="' + p.id + '"]'); if (i) i.src = await IC.photos.photoUrl(p, 'thumb'); } }, 0); }
     el.innerHTML = '<div class="wbar"><button class="btn g s" id="rmbk">← ' + esc(T.name) + '</button><b>' + esc(name) + '</b></div><div class="world room" style="background-image:url(img/w/' + ROOMS[kind] + '.webp)"><div class="tint"></div>' + inner + '</div>';
@@ -203,7 +186,7 @@
     el.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => IC.go('photos'));
     const q = s => el.querySelector(s);
     if (q('#rmav')) q('#rmav').onclick = () => PX().ok ? PX().editor() : ui.toast('Pixel avatars switch on after a database update.');
-    if (q('#rmmu')) q('#rmmu').onclick = musicPicker; if (q('#rmfc')) q('#rmfc').onclick = facePicker;
+    if (q('#rmfc')) q('#rmfc').onclick = facePicker;
   }
   IC.town.scene = (el, members) => world(el, members);
   IC.world = { world, room };
@@ -221,7 +204,7 @@
 
   // ---------------- views: wrap Me (look + music), More (iPhone guide), Game Night (Saga tile + avatars) ----------------
   const me0 = V.me;
-  V.me = async main => { await me0(main); const v = main.querySelector('.view h1'); if (!v) return; await X.loadExtras(); const e = X.mine(); v.insertAdjacentHTML('afterend', '<div class="card row wrap" style="gap:10px;align-items:center"><div style="flex:1;min-width:180px"><b>Look &amp; music</b><div class="xs mut">Showing: ' + (e.face === 'photo' && IC.ui.me.avatar ? 'picture badge' : 'pixel avatar') + ' · Music: ' + esc(e.music_kind === 'none' ? 'none' : e.music_title || 'on') + '</div></div><button class="btn g s" id="x4f">Picture or avatar</button><button class="btn g s" id="x4m">Profile music</button></div>'); main.querySelector('#x4f').onclick = facePicker; main.querySelector('#x4m').onclick = musicPicker; };
+  V.me = async main => { await me0(main); const v = main.querySelector('.view h1'); if (!v) return; await X.loadExtras(); const e = X.mine(); v.insertAdjacentHTML('afterend', '<div class="card row wrap" style="gap:10px;align-items:center"><div style="flex:1;min-width:180px"><b>My look</b><div class="xs mut">Showing: ' + (e.face === 'photo' && IC.ui.me.avatar ? 'picture badge' : 'pixel avatar') + '</div></div><button class="btn g s" id="x4f">Picture or avatar</button></div>'); main.querySelector('#x4f').onclick = facePicker; };
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   const ICO = { share: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="9" width="14" height="12" rx="2"/><path d="M12 3v11M8 7l4-4 4 4"/></svg>', add: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>', ok: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>' };

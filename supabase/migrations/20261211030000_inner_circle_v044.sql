@@ -10,6 +10,7 @@
 --      A trigger caps each member at 15 requests (the admin included), so the limit holds even if someone calls the API directly.
 --  * music_prefs: each member's chosen songs, play order, play mode and volume (own row only), so the choice follows them across devices.
 --  * music_caps(): tells the site this migration is applied (the site uses it to switch the new features on).
+--  * 0.4.5 note: members' OWN audio (their mix and profile song) is NOT in this bucket. It stays in the existing private "media" bucket under m/<member id>/, with the existing policies (a member adds and deletes only their own files; readable by approved connected members), as in 0.4.3. So this file needs no change to bring member uploads back; the "music" bucket stays admin-write for Fred's shared tracks only.
 --  Nothing here changes existing tables, the "media" bucket, or any existing policy.
 
 -- ---------- storage bucket ----------

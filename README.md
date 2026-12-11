@@ -1,6 +1,6 @@
 # The Inner Circle
 
-Private, invite-only social site for family and friends. Version 0.4.4.
+Private, invite-only social site for family and friends. Version 0.4.5.
 
 ## Status (0.3.3)
 - Connected build: members-only data in Supabase (Postgres + row-level security + private storage).

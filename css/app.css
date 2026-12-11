@@ -535,7 +535,7 @@ body:has(.ov) .toast{left:12px;right:64px;transform:none;max-width:none}
 .bxp .mnow{display:block;font-size:14px}
 .bxtr{display:flex;gap:8px;margin:8px 0}.bxtr .btn{min-height:44px}.bxtr #bxpp{flex:1;min-width:0}
 .bxvol{display:flex;align-items:center;gap:10px}.bxvol input{flex:1;min-width:0}.bxvol #bxvp{min-width:36px;text-align:right}
-.bxtabs{display:flex;gap:6px;margin:0 0 12px}.bxtabs .chip{flex:1;justify-content:center;min-height:40px}
+.bxtabs{display:flex;gap:6px;margin:0 0 12px}.bxtabs .chip{flex:1;justify-content:center;min-height:40px;padding:0 6px;white-space:nowrap}
 .bxset{margin-top:14px;border-top:1px solid var(--line);padding-top:8px}
 .bxup{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .mini{min-width:34px;min-height:34px;padding:0 6px;flex:none}
