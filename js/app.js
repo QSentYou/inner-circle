@@ -307,7 +307,7 @@
     await (V[v] || V.chart)(main);
   }
 
-  const V = {}; IC.go = v => go(v);
+  const V = {}; IC.V = V; IC.go = v => go(v);
   V.chart = async main => {
     const links = await D.links(); const act = ui.members.filter(m => m.status === 'approved');
     const born = IC._born && ui.mem(IC._born.id); const bornInfo = IC._born; IC._born = null;
