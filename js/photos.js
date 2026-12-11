@@ -70,9 +70,9 @@
   function viewer(list, idx, onClose) {
     const ui = IC.ui, me = ui.me;
     const el = document.createElement('div'); el.className = 'vw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Photo viewer');
-    el.innerHTML = '<div class="top"><span id="ct"></span></div><button class="x" aria-label="Close">✕</button><div class="stagewrap"><div class="stage"><img alt=""></div><button class="nav p" aria-label="Previous">‹</button><button class="nav n" aria-label="Next">›</button><div class="zl"></div></div><div class="bar"></div>';
+    el.innerHTML = '<div class="top"><span id="ct"></span></div><button class="x" aria-label="Close">✕</button><div class="stagewrap"><div class="stage"><img alt=""></div><button class="nav p" aria-label="Previous">‹</button><button class="nav n" aria-label="Next">›</button><div class="zl"></div></div><div class="vbar"></div>';
     document.body.appendChild(el);
-    const wrap = el.querySelector('.stagewrap'), stage = el.querySelector('.stage'), img = stage.querySelector('img'), bar = el.querySelector('.bar'), zl = el.querySelector('.zl');
+    const wrap = el.querySelector('.stagewrap'), stage = el.querySelector('.stage'), img = stage.querySelector('img'), bar = el.querySelector('.vbar'), zl = el.querySelector('.zl');
     let s = 1, tx = 0, ty = 0, fw = 0, fh = 0, cw = 0, ch = 0, showTags = true, tagMode = false, drawer = '', slide = null;
     const P = () => list[idx];
     function fit(keep) {

@@ -1,7 +1,7 @@
 // The Inner Circle — site config. Edit these values; no code changes needed.
 window.IC_CONFIG = {
   name: "The Inner Circle",
-  version: "0.4.1",
+  version: "0.4.2",
   // "supabase" = real members-only backend. Falls back to "demo" (this browser only) until anonKey is filled in.
   backend: "supabase",
   // Public values only. Paste the project's anon / publishable key here. NEVER the service_role key or DB password.

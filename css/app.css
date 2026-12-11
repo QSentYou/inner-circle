@@ -124,7 +124,7 @@ video{width:100%;border-radius:12px;margin-top:10px;background:#000;max-height:4
 .vw .tg::before{content:"";position:absolute;left:50%;top:-6px;margin-left:-5px;border:5px solid transparent;border-top:0;border-bottom-color:var(--acc)}
 .vw .top{position:relative;height:52px;flex:0 0 52px;display:flex;align-items:center;padding:0 56px 0 12px;color:var(--mut);font-size:13px}
 .vw .x{top:6px;right:6px}
-.vw .bar{flex:0 0 auto;padding:8px 10px calc(8px + var(--safe));background:rgba(8,10,16,.96);border-top:1px solid var(--line)}
+.vw .vbar{flex:0 0 auto;height:auto;overflow:visible;position:relative;z-index:2;margin:0;border-radius:0;padding:8px 10px calc(8px + var(--safe));background:rgba(8,10,16,.96);border-top:1px solid var(--line)}
 .vw .cap{font-size:14px;margin-bottom:6px;max-height:3.2em;overflow:auto}
 .vw .btns{display:flex;gap:2px;justify-content:space-between;flex-wrap:wrap}
 .vw .btns .ib{width:38px;height:38px}
@@ -332,7 +332,6 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .pxp.sm{height:40px}.pxp.lg{height:84px}.pxp.xl{height:126px}
 .wbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 8px}
 .world{position:relative;width:100%;max-width:720px;margin:0 auto;aspect-ratio:3/4;background-size:cover;background-position:center;border-radius:14px;overflow:hidden;image-rendering:pixelated;box-shadow:0 8px 30px rgba(0,0,0,.5);cursor:pointer;touch-action:manipulation}
-.wdoor{position:absolute;transform:translate(-50%,-50%);z-index:200;min-height:44px;min-width:88px;padding:6px 10px;font:700 13px/1.1 inherit;color:#fff;background:linear-gradient(#5a3b1e,#3a2410);border:2px solid #f2c14e;border-radius:6px;box-shadow:0 3px 0 #1b1008,0 0 12px rgba(242,193,78,.45);text-shadow:0 1px 0 #000;cursor:pointer}
 .wf{position:absolute;transform:translate(-50%,-100%);transition:left 1.4s linear,top 1.4s linear;background:none;border:0;padding:0;min-width:44px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;cursor:pointer}
 .wf img{height:63px;width:auto;image-rendering:pixelated;filter:drop-shadow(0 3px 2px rgba(0,0,0,.55))}
 .wf.me img{filter:drop-shadow(0 0 4px var(--acc)) drop-shadow(0 3px 2px rgba(0,0,0,.55))}
@@ -454,3 +453,58 @@ body:has(.ov) .toast{left:12px;right:64px;transform:none;max-width:none}
 [hidden]{display:none!important}
 .dmsend label.btn{display:inline-flex;align-items:center;justify-content:center}
 #tsub,.chartsub{display:inline-block;background:rgba(5,6,10,.62);padding:4px 10px;border-radius:10px;color:#dfe5f2}
+/* ===== 0.4.2: in-world entrances + Parasite Eve / Final Fantasy style highlights ===== */
+.world:not(.room){container-type:inline-size}
+.wdoor.ent{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:1px;min-width:44px;min-height:44px;padding:0;margin:0;background:none;border:0;border-radius:0;box-shadow:none;text-shadow:none;font:inherit;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ent .entw{position:relative;display:block;max-width:none}
+.ent .entimg{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;filter:drop-shadow(0 2px 1px rgba(0,0,0,.6));transition:filter .15s}
+.ent .spk{position:absolute;right:-3px;top:-3px;width:7px;height:7px;background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);filter:drop-shadow(0 0 3px var(--g));opacity:.9;animation:entspk 2.6s ease-in-out infinite;pointer-events:none}
+.ent .hand{position:absolute;left:50%;top:-20px;width:17px;height:auto;image-rendering:pixelated;transform:translateX(-50%);opacity:0;pointer-events:none;filter:drop-shadow(0 0 4px var(--g))}
+.ent .lampglow{position:absolute;right:-8%;top:-2%;width:30%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--g) 0,transparent 68%);opacity:.5;mix-blend-mode:screen;pointer-events:none;animation:entlamp 3.2s ease-in-out infinite}
+.ent .plq{position:relative;z-index:1;display:block;margin-top:2px;padding:2px 6px 3px;font:700 11px/1.05 "Segoe UI",Roboto,Arial,sans-serif;letter-spacing:.03em;color:#eef2ff;white-space:nowrap;background:linear-gradient(#26358f,#0d1450);border:1px solid #cfd8ff;border-radius:3px;box-shadow:0 1px 0 #05082a,0 0 0 1px #05082a;text-shadow:0 1px 0 #000}
+.ent:focus{outline:none}
+.ent:focus-visible .entimg,.ent.sel .entimg,.ent.ffs .entimg{filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 0 8px var(--g)) drop-shadow(0 0 14px var(--g))}
+.ent:focus-visible .hand,.ent.sel .hand,.ent.ffs .hand{opacity:1;animation:entpoint .55s ease-in-out infinite alternate}
+.ent:focus-visible .plq,.ent.sel .plq,.ent.ffs .plq{background:linear-gradient(#5a74ff,#1b2a9c);border-color:#fff;color:#fff}
+.ent.sel .lampglow,.ent.ffs .lampglow{opacity:1;animation:none}
+.ent.sel .entimg{animation:entflash .62s steps(1,end) 1}
+.ent.sel .plq{animation:entplq .62s steps(1,end) 1}
+@media (hover:hover) and (pointer:fine){.ent:hover .entimg{filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 0 8px var(--g)) drop-shadow(0 0 14px var(--g))}.ent:hover .hand{opacity:1;animation:entpoint .55s ease-in-out infinite alternate}.ent:hover .plq{background:linear-gradient(#5a74ff,#1b2a9c);border-color:#fff}}
+@keyframes entspk{0%,100%{transform:scale(.4);opacity:.2}50%{transform:scale(1.15);opacity:1}}
+@keyframes entlamp{0%,100%{opacity:.35}50%{opacity:.75}}
+@keyframes entpoint{from{transform:translateX(-50%) translateY(0)}to{transform:translateX(-50%) translateY(5px)}}
+@keyframes entflash{0%{filter:brightness(2.6) drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 0 14px var(--g))}16%{filter:drop-shadow(0 2px 1px rgba(0,0,0,.6))}33%{filter:brightness(2.6) drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 0 14px var(--g))}50%{filter:drop-shadow(0 2px 1px rgba(0,0,0,.6))}66%{filter:brightness(2.2) drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 0 14px var(--g))}100%{filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 0 8px var(--g)) drop-shadow(0 0 14px var(--g))}}
+@keyframes entplq{0%{background:#fff;color:#1b2a9c;text-shadow:none}16%{background:linear-gradient(#26358f,#0d1450);color:#eef2ff}33%{background:#fff;color:#1b2a9c;text-shadow:none}50%{background:linear-gradient(#26358f,#0d1450);color:#eef2ff}66%{background:#fff;color:#1b2a9c;text-shadow:none}100%{background:linear-gradient(#5a74ff,#1b2a9c);color:#fff}}
+
+/* the same selection look on the rest of the app: messages, photos, albums, games, buttons, tabs, people */
+.tile,.alb,.dmrow,.dmsg,.gtile,.btn,.chip,.ib,.tab,.tp,.frame,.fpick,.re,.lnk,.it.tap,.boom,.dmstk,.dmq{transition:outline-color .12s,box-shadow .12s,filter .12s}
+.tile:focus-visible,.alb:focus-visible,.dmrow:focus-visible,.dmsg:focus-visible,.gtile:focus-visible,.chip:focus-visible,.tp:focus-visible,.frame:focus-visible,.fpick:focus-visible,.re:focus-visible{outline:2px solid #fff;outline-offset:1px;box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 45%,transparent),0 0 14px 2px var(--acc)}
+@media (hover:hover) and (pointer:fine){.tile:hover,.alb:hover,.dmrow:hover,.gtile:hover,.frame:hover,.fpick:hover,.btn:not(:disabled):hover,.chip:hover,.re:hover,.tp:hover{outline:1px solid color-mix(in srgb,#fff 75%,var(--acc));outline-offset:1px;box-shadow:0 0 12px 1px color-mix(in srgb,var(--acc) 70%,transparent)}}
+.ffs:not(.ent):not(.wf):not(.x){outline:2px solid #fff;outline-offset:1px;box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 45%,transparent),0 0 16px 3px var(--acc);animation:ffflash .52s steps(1,end) 1}
+.tab.ffs{outline-offset:-4px}
+.ib.ffs,.re.ffs{border-radius:10px}
+.dmrow.ffs,.it.tap.ffs{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 30%,transparent),transparent)}
+.wf.ffs img{animation:entflash .52s steps(1,end) 1;--g:var(--acc)}
+.tile::after,.alb::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.5) 50%,transparent 65%);transform:translateX(-120%);pointer-events:none;z-index:3}
+.tile.ffs::after,.alb.ffs::after{animation:ffsheen .52s ease-out 1}
+@keyframes ffsheen{to{transform:translateX(120%)}}
+@keyframes ffflash{0%{outline-color:#fff;filter:brightness(1.6)}20%{outline-color:transparent;filter:none}40%{outline-color:#fff;filter:brightness(1.6)}60%{outline-color:transparent;filter:none}80%{outline-color:#fff;filter:brightness(1.3)}100%{outline-color:#fff;filter:none}}
+@media (prefers-reduced-motion:reduce){
+  .ent .spk,.ent .lampglow{animation:none;opacity:.8}
+  .ent .hand,.ent.sel .hand,.ent.ffs .hand{animation:none}
+  .ent.sel .entimg,.ent.sel .plq,.ffs,.ffs img,.tile.ffs::after,.alb.ffs::after{animation:none!important}
+  .ent.sel .plq{background:linear-gradient(#5a74ff,#1b2a9c);color:#fff}
+  .tile::after,.alb::after{display:none}
+}
+
+
+/* 0.4.2: header music note button (choose music without a long press) */
+.hdr .boomset-h{width:34px;height:34px;font-size:19px;line-height:1;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 55%,transparent);border-radius:9px;background:rgba(255,255,255,.06)}
+.hdr .brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.hdr .brand{min-width:0;flex:0 1 auto}
+/* 0.4.2: photo viewer: whole action row always on screen (own class, safe-area aware) */
+.vw{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+.vw .x{top:calc(6px + env(safe-area-inset-top,0px));right:calc(6px + env(safe-area-inset-right,0px))}
+.vw .btns{flex-wrap:nowrap}
+.vw .btns .ib{flex:1 1 0;width:auto;min-width:30px;max-width:44px;height:38px}
+.vw .vbar{max-height:62dvh;overflow:auto}

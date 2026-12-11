@@ -168,19 +168,20 @@
   const DOORS = [['dm', 'Messages', 20, 30], ['mail', 'Mailbox', 80, 30], ['gallery', 'Gallery', 14, 60], ['museum', 'Museum', 86, 60], ['room', 'My Room', 50, 88]];
   const ROOMS = { dm: 'room-mail', mail: 'room-mail', gallery: 'room-gallery', museum: 'room-gallery', room: 'room-room' };
   const theme = () => document.body.dataset.theme || 'galaxy';
+  const doorsFor = () => DOORS.map(d => { const p = IC.ents && IC.ents.pos(theme(), d[0]); return p ? [d[0], d[1], p[0], p[1]] : d; });
   function world(el, members) {
-    const T = (IC.town.TOWNS[theme()] || IC.town.TOWNS.galaxy), me = meId(), bg = HUBS[theme()] ? 'img/w/hub-' + theme() + '.webp' : 'img/' + theme() + '.webp';
+    const DR = doorsFor(), T = (IC.town.TOWNS[theme()] || IC.town.TOWNS.galaxy), me = meId(), bg = HUBS[theme()] ? 'img/w/hub-' + theme() + '.webp' : 'img/' + theme() + '.webp';
     const folk = members.slice(0, 40), slots = [];
-    for (let y = 44; y <= 80; y += 9) for (let x = 12; x <= 88; x += 9) if (!DOORS.some(d => Math.abs(d[2] - x) < 10 && Math.abs(d[3] - y) < 9)) slots.push([x, y]);
-    el.innerHTML = '<div class="wbar"><b>' + esc(T.name) + '</b><span class="xs mut">Tap the ground to walk. Tap a sign to go inside. Tap a person for their card.</span></div><div class="world" style="background-image:url(' + bg + ')">' +
-      DOORS.map(d => '<button class="wdoor" data-door="' + d[0] + '" style="left:' + d[2] + '%;top:' + d[3] + '%">' + esc(d[1]) + '</button>').join('') +
+    for (let y = 44; y <= 80; y += 9) for (let x = 12; x <= 88; x += 9) if (!DR.some(d => Math.abs(d[2] - x) < 13 && y > d[3] - 24 && y < d[3] + 10)) slots.push([x, y]);
+    el.innerHTML = '<div class="wbar"><b>' + esc(T.name) + '</b><span class="xs mut">Tap the ground to walk. Tap a glowing door to go inside. Tap a person for their card.</span></div><div class="world" style="background-image:url(' + bg + ')">' +
+      DR.map(d => '<button class="wdoor ent ent-' + d[0] + '" data-door="' + d[0] + '" aria-label="' + esc(d[1]) + ': go inside" style="left:' + d[2] + '%;top:' + d[3] + '%;z-index:' + Math.round(d[3]) + '">' + (IC.ents ? IC.ents.html(d[0], d[1], theme()) : esc(d[1])) + '</button>').join('') +
       folk.map(m => '<button class="wf' + (m.id === me ? ' me' : '') + '" data-pc="' + esc(m.id) + '" aria-label="' + esc(m.id === me ? 'You' : m.name) + '"><img alt="" src="' + spriteUrl(PX().spec(m.id), 'F', 0) + '">' + (m.id === me ? '<span class="wn">You</span>' : '') + '</button>').join('') + '</div>';
     const W = el.querySelector('.world'), pos = {}, used = new Set();
     const place = (b, x, y, dir) => { const id = b.dataset.pc, p = pos[id] || {}; const dx = x - (p.x == null ? x : p.x), dy = y - (p.y == null ? y : p.y); p.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'L' : 'R') : (dy < 0 ? 'B' : 'F'); if (dir) p.dir = dir; p.x = x; p.y = y; p.walk = Date.now() + 1500; pos[id] = p; b.style.left = x + '%'; b.style.top = y + '%'; b.style.zIndex = String(Math.round(y)); };
     W.querySelectorAll('.wf').forEach((b, i) => { const id = b.dataset.pc; let k = hash(id) % slots.length; while (used.has(k) && used.size < slots.length) k = (k + 1) % slots.length; used.add(k); b._slot = k; const s = slots[k]; place(b, s[0], s[1], 'F'); b.onclick = e => { e.stopPropagation(); IC.town.card(id); }; });
     const myB = W.querySelector('.wf.me');
     W.onclick = e => { if (e.target.closest('.wdoor,.wf')) return; const r = W.getBoundingClientRect(), x = Math.max(5, Math.min(95, (e.clientX - r.left) / r.width * 100)), y = Math.max(20, Math.min(94, (e.clientY - r.top) / r.height * 100)); if (myB) { place(myB, x, y); snd('tap'); } };
-    W.querySelectorAll('.wdoor').forEach(b => b.onclick = e => { e.stopPropagation(); const d = DOORS.find(x => x[0] === b.dataset.door); if (myB) place(myB, d[2], Math.min(94, d[3] + 6), 'B'); snd('open'); setTimeout(() => room(el, d[0], members), myB ? 700 : 0); });
+    W.querySelectorAll('.wdoor').forEach(b => b.onclick = e => { e.stopPropagation(); const d = DR.find(x => x[0] === b.dataset.door); if (IC.ents) IC.ents.flash(b); if (myB) place(myB, d[2], Math.min(94, d[3] + 3), 'B'); snd('open'); setTimeout(() => room(el, d[0], members), myB ? 750 : 450); });
     clearInterval(el._t); let tick = 0;
     el._t = setInterval(() => {
       if (!el.isConnected || !W.isConnected) return clearInterval(el._t); tick++;

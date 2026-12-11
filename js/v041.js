@@ -130,15 +130,15 @@
   M.toggle = toggle; M.stop = function () { P.want = false; au.pause(); }; M.wire = function () { };
   M.boom = function (owner, label) {
     var mine = owner === meId(), on = !au.paused && P.who && owner === (P.who === 'me' ? meId() : P.who);
-    return '<span class="boomw"><button class="boom' + (on ? ' on' : '') + '" type="button" data-owner="' + esc(owner) + '" aria-label="' + esc(label || (mine ? 'My music: tap to play or pause, hold to choose songs' : 'Play or stop profile music')) + '"><img alt="" src="img/px/boombox.webp"><span class="notes" aria-hidden="true">♪ ♫</span></button>' + (mine ? '<button class="boomset" type="button" aria-label="Choose my music: songs, playlist or mix">♫ Choose music</button>' : '') + '</span>';
+    return '<span class="boomw"><button class="boom' + (on ? ' on' : '') + '" type="button" data-owner="' + esc(owner) + '" aria-label="' + esc(label || (mine ? 'My music: tap to play or pause, use Choose music to pick songs' : 'Play or stop profile music')) + '"><img alt="" src="img/px/boombox.webp"><span class="notes" aria-hidden="true">♪ ♫</span></button>' + (mine ? '<button class="boomset" type="button" aria-label="Choose my music: songs, playlist or mix">♫ Choose music</button>' : '') + '</span>';
   };
   // One delegated handler drives every boombox (header, My Room, player cards, profiles).
   var lpT = 0, lpDone = false, isMineEl = function (b) { return b.id === 'bx' || b.dataset.owner === meId(); };
-  document.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest('.boom[data-owner], #bx'); if (!b || !isMineEl(b)) return; lpDone = false; clearTimeout(lpT); lpT = setTimeout(function () { lpDone = true; picker(); }, 650); }, true);
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { document.addEventListener(t, function () { clearTimeout(lpT); }, true); });
+  document.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest('.boom[data-owner], #bx'); if (!b || !isMineEl(b)) return; lpDone = false; clearTimeout(lpT); lpT = setTimeout(function () { lpDone = true; picker(); }, 500); }, true);
+  ['pointerup', 'pointercancel'].forEach(function (t) { document.addEventListener(t, function () { clearTimeout(lpT); }, true); });
   document.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest('.boom, #bx')) e.preventDefault(); });
   document.addEventListener('click', function (e) {
-    var s = e.target.closest && e.target.closest('.boomset'); if (s) { e.preventDefault(); e.stopPropagation(); picker(); return; }
+    var s = e.target.closest && e.target.closest('.boomset, #bxset'); if (s) { e.preventDefault(); e.stopPropagation(); picker(); return; }
     var b = e.target.closest && e.target.closest('.boom[data-owner], #bx'); if (!b) return;
     e.preventDefault(); e.stopPropagation(); if (lpDone) { lpDone = false; return; }
     toggle(b.dataset.owner || meId());
