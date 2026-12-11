@@ -1,4 +1,4 @@
-// The Inner Circle 0.4.6: premium illustrated avatar. One renderer for every place an avatar shows
+// The Inner Circle 0.4.6 (+0.4.8 eyewear, outfits, patterns, fit): premium illustrated avatar. One renderer for every place an avatar shows
 // (profile badge, Town, games, chat, DM scene, creator). Same saved spec as before, so old avatars keep working.
 (function () {
   const IC = window.IC = window.IC || {}, PX = () => IC.pix;
@@ -140,7 +140,8 @@
   function arm(a, c, back) {
     const len = 70, h = end(a, len), dim = back ? .82 : 1, sk = sh(c.sk, dim);
     fillS(cap(a[0], a[1], a[2], 18, len), sk, { s: 4 });
-    const full = !['tee', 'tactical'].includes(c.fit), col = sh(c.fit === 'suit' ? '#1e2230' : c.fit === 'armor' ? '#9aa3ad' : c.shc, dim);
+    const full = !['tee', 'tactical', 'polo', 'tank', 'overalls'].includes(c.fit), col = sh(c.fit === 'suit' ? '#1e2230' : c.fit === 'armor' ? '#9aa3ad' : c.fit === 'varsity' ? c.ac : c.shc, dim);
+    if (c.fit === 'tank') return h;
     fillS(cap(a[0], a[1], a[2], 23, full ? 60 : 26), col, { s: 4 });
     if (c.fit === 'armor') { fillS(cap(a[0], a[1], a[2], 25, 0), '#c9a227', { s: 0 }); const g = end(a, 54); fillS(rr(g[0] - 13, g[1] - 6, 26, 12, 4), '#d6dde4', { s: 2 }); }
     if (c.fit === 'suit') { const g = end(a, 60); fillS(ell(g[0], g[1], 10, 4), '#f2f2f2', { s: 1 }); }
@@ -153,6 +154,7 @@
       : P(p => { p.moveTo(60, 170); p.quadraticCurveTo(62, 154, 80, 152); p.lineTo(120, 152); p.quadraticCurveTo(138, 154, 140, 170); p.lineTo(136, 240); p.quadraticCurveTo(100, 250, 64, 240); p.closePath(); });
     const base = fit === 'suit' ? '#1e2230' : fit === 'armor' ? '#9aa3ad' : c.shc;
     fillS(T, base, { s: 8, hl: [78, 168, 34], ha: fit === 'armor' ? .55 : .28 });
+    pattern(T, sp, base, c.ac); fit2(c, sp, T);
     x.save(); x.clip(T);
     const cx = S ? 112 : 100;
     if (B) { if (fit === 'hoodie') fillS(ell(100, 172, 30, 24), sh(base, .75), { s: 3 }); if (fit === 'tactical') fillS(rr(64, 160, 72, 80, 8), '#4a5a3a', { s: 4 }); line([[100, 160], [100, 236]], 'rgba(0,0,0,.18)', 2); x.restore(); return; }
@@ -164,9 +166,77 @@
     if (fit === 'armor') { [178, 198, 218].forEach(y => line([[60, y], [140, y]], 'rgba(40,46,56,.45)', 2)); line([[60, 170], [140, 170]], 'rgba(255,255,255,.6)', 3); fillS(ell(cx, 192, 12, 12), '#c9a227', { s: 3, hl: [cx - 4, 188, 8] }); fillS(ell(cx, 192, 5, 5), '#d63a3a', { s: 1 }); }
     x.restore();
   }
+
+  // ---------- 0.4.8 eyewear: original takes on classic frame styles (no brands) ----------
+  const TINT = { clear: ['rgba(210,235,255,.16)', 'rgba(255,255,255,.10)'], smoke: ['#1a1d26', '#3a4258'], amber: ['#6b3a0e', '#d98a2b'], rose: ['#7a2a44', '#f28aa8'], ocean: ['#0d2c5a', '#4aa8d8'], emerald: ['#0d3a2a', '#3fbf8a'], mirror: ['#c9d6e8', '#5a6a8a'], sunset: ['#5a1a6a', '#ff9a3a'] };
+  const GFRAME = ['#15121a', '#c9a227', '#b8c2cc', '#7a3a24', '#8a1c2c', '#1f3a6a', '#f4f1ea', '#d0789a'];
+  function lens(L, sp, dark) {
+    const t = TINT[sp.tint || (dark ? 'smoke' : 'clear')] || TINT.clear, b = L.getBounds ? null : null;
+    const g = x.createLinearGradient(0, 98, 0, 126); g.addColorStop(0, t[0]); g.addColorStop(1, t[1]);
+    x.save(); x.fillStyle = g; x.fill(L); x.clip(L); line([[58, 128], [84, 96]], 'rgba(255,255,255,.45)', 4); line([[98, 128], [124, 96]], 'rgba(255,255,255,.45)', 4); line([[116, 128], [142, 96]], 'rgba(255,255,255,.25)', 2); x.restore();
+  }
+  function glasses(c, sp) {
+    const t = sp.glasses; if (!t || t === 'none') return;
+    const S = c.S, B = c.B, fc = GFRAME[sp.gc | 0] || GFRAME[0], ex = S ? [134] : [80, 120], y = 111;
+    const sun = /^(aviator|wayfarer|sport|shield|cateye)$/.test(t) && !sp.tint ? 1 : 0;
+    if (B) { [[50, 108], [150, 108]].forEach(q => line([[q[0], q[1]], [q[0] + (q[0] < 100 ? 10 : -10), q[1] + 4]], fc, 3)); line([[52, 106], [148, 106]], 'rgba(0,0,0,.0)', 1); return; }
+    const shape = (cx, i) => P(p => {
+      const d = i ? -1 : 1;
+      if (t === 'aviator') { p.moveTo(cx - 15, y - 9); p.quadraticCurveTo(cx, y - 13, cx + 15, y - 9); p.bezierCurveTo(cx + 17, y + 6, cx + 8, y + 14, cx, y + 13); p.bezierCurveTo(cx - 10, y + 12, cx - 17, y + 4, cx - 15, y - 9); p.closePath(); }
+      else if (t === 'wayfarer') { p.moveTo(cx - 17, y - 10); p.lineTo(cx + 17, y - 11); p.lineTo(cx + 13, y + 9); p.quadraticCurveTo(cx, y + 12, cx - 13, y + 9); p.closePath(); }
+      else if (t === 'round') { p.arc(cx, y, 12, 0, TAU); }
+      else if (t === 'cateye') { p.moveTo(cx - 14 * d, y - 4); p.quadraticCurveTo(cx, y - 11, cx + 18 * d, y - 13); p.quadraticCurveTo(cx + 14 * d, y + 10, cx, y + 10); p.quadraticCurveTo(cx - 14 * d, y + 9, cx - 14 * d, y - 4); p.closePath(); }
+      else if (t === 'clubmaster' || t === 'rect') { p.roundRect(cx - 15, y - 9, 30, 19, t === 'rect' ? 4 : [3, 3, 9, 9]); }
+      else if (t === 'oval') { p.ellipse(cx, y, 14, 9, 0, 0, TAU); }
+      else if (t === 'square') { p.roundRect(cx - 16, y - 11, 32, 22, 5); }
+      else { p.roundRect(cx - 15, y - 9, 30, 19, 6); }
+    });
+    if ((t === 'sport' || t === 'shield') && !S) {
+      const W = P(p => { p.moveTo(52, y - 10); p.quadraticCurveTo(100, y - 18, 148, y - 10); p.quadraticCurveTo(150, y + 8, 132, y + 13); p.quadraticCurveTo(112, y + 15, 104, y + 4); p.quadraticCurveTo(100, y + 1, 96, y + 4); p.quadraticCurveTo(88, y + 15, 68, y + 13); p.quadraticCurveTo(50, y + 8, 52, y - 10); p.closePath(); });
+      lens(W, sp, 1); x.strokeStyle = fc; x.lineWidth = t === 'sport' ? 4 : 2; x.stroke(W); if (t === 'sport') line([[54, y - 11], [146, y - 11]], fc, 5); return;
+    }
+    if ((t === 'sport' || t === 'shield') && S) { const W = P(p => { p.moveTo(110, y - 11); p.quadraticCurveTo(150, y - 14, 150, y - 4); p.quadraticCurveTo(148, y + 12, 128, y + 12); p.quadraticCurveTo(112, y + 10, 110, y - 11); p.closePath(); }); lens(W, sp, 1); x.strokeStyle = fc; x.lineWidth = 3; x.stroke(W); line([[110, y - 8], [72, y - 4]], fc, 4); return; }
+    const L = new Path2D(); ex.forEach((e, i) => L.addPath(shape(e, i)));
+    lens(L, sp, sun);
+    const thick = t === 'wayfarer' || t === 'square' ? 5 : t === 'clubmaster' ? 2 : 2.6;
+    x.strokeStyle = fc; x.lineWidth = thick; x.stroke(L);
+    if (t === 'clubmaster') ex.forEach(e => { x.beginPath(); x.moveTo(e - 16, y - 7); x.quadraticCurveTo(e, y - 13, e + 16, y - 8); x.strokeStyle = fc === '#c9a227' ? '#15121a' : fc; x.lineWidth = 6; x.stroke(); });
+    if (t === 'aviator' && !S) { line([[95, y - 9], [105, y - 9]], fc, 2); line([[95, y - 4], [105, y - 4]], fc, 1.6); }
+    if (!S) { x.beginPath(); x.moveTo(ex[0] + 13, y - 4); x.quadraticCurveTo(100, y - 9, ex[1] - 13, y - 4); x.strokeStyle = fc; x.lineWidth = Math.max(2.4, thick - 1); x.stroke(); line([[ex[0] - 15, y - 5], [50, y - 6]], fc, 3); line([[ex[1] + 15, y - 5], [150, y - 6]], fc, 3); }
+    else { line([[ex[0] - 15, y - 5], [72, y - 3]], fc, 3.2); line([[ex[0] + 15, y - 4], [150, y]], fc, 2.4); }
+    if (sp.chain && !S) { x.beginPath(); x.moveTo(50, y - 4); x.quadraticCurveTo(46, 150, 64, 160); x.moveTo(150, y - 4); x.quadraticCurveTo(154, 150, 136, 160); x.setLineDash([2, 2]); x.strokeStyle = '#f2c84b'; x.lineWidth = 2; x.stroke(); x.setLineDash([]); }
+  }
+  // ---------- 0.4.8 clothing: patterns, accent colour, fit ----------
+  function pattern(T, sp, base, ac) {
+    const p = sp.pat; if (!p || p === 'none') return; x.save(); x.clip(T); x.globalAlpha = .55;
+    if (p === 'stripes') for (let yy = 150; yy < 260; yy += 12) { x.fillStyle = ac; x.fillRect(40, yy, 130, 5); }
+    if (p === 'pinstripe') for (let xx = 54; xx < 150; xx += 8) line([[xx, 150], [xx, 250]], ac, 1.2);
+    if (p === 'plaid') { for (let yy = 148; yy < 260; yy += 18) { x.fillStyle = ac; x.fillRect(40, yy, 130, 6); } x.globalAlpha = .4; for (let xx = 50; xx < 160; xx += 18) { x.fillStyle = ac; x.fillRect(xx, 140, 6, 120); } x.globalAlpha = .5; for (let yy = 154; yy < 260; yy += 18) line([[40, yy], [170, yy]], sh(base, .5), 1); }
+    if (p === 'camo') { const cs = [sh(base, .6), ac, sh(base, 1.35)]; for (let i = 0; i < 26; i++) { x.fillStyle = cs[i % 3]; x.fill(ell(50 + (i * 37) % 100, 150 + (i * 53) % 100, 9 + (i % 4) * 3, 5 + (i % 3) * 3)); } }
+    if (p === 'dots') { x.fillStyle = ac; for (let yy = 156; yy < 250; yy += 14) for (let xx = 52 + ((yy / 14) % 2) * 7; xx < 150; xx += 14) x.fill(ell(xx, yy, 2.6, 2.6)); }
+    if (p === 'chevron') for (let yy = 150; yy < 260; yy += 16) line([[50, yy], [100, yy + 10], [150, yy]], ac, 4);
+    if (p === 'colorblock') { x.globalAlpha = .9; x.fillStyle = ac; x.fillRect(40, 196, 130, 70); }
+    x.restore();
+  }
+  function fit2(c, sp, T) {
+    const f = c.fit, S = c.S, B = c.B, cx = S ? 112 : 100, ac = c.ac, base = c.shc;
+    x.save(); x.clip(T);
+    if (f === 'bomber') { fillS(rr(56, 228, 88, 16, 6), ac, { s: 2 }); if (!B) { fillS(ell(cx, 154, 22, 9), ac, { s: 2 }); line([[cx, 158], [cx, 236]], '#d6dde4', 2.5); fillS(rr(cx + 14, 178, 18, 8, 3), sh(base, .75), { s: 0 }); } }
+    if (f === 'flannel' && !B) { line([[cx, 156], [cx, 240]], sh(base, .5), 2); [172, 192, 212, 230].forEach(y => fillS(ell(cx + 3, y, 2.4, 2.4), '#f4f1ea', { s: 0 })); fillS(P(p => { p.moveTo(cx - 16, 152); p.lineTo(cx - 2, 166); p.lineTo(cx - 20, 168); p.closePath(); }), sh(base, .8), { s: 0 }); fillS(P(p => { p.moveTo(cx + 16, 152); p.lineTo(cx + 2, 166); p.lineTo(cx + 20, 168); p.closePath(); }), sh(base, .8), { s: 0 }); fillS(rr(cx - 32, 178, 18, 16, 3), sh(base, .85), { s: 1 }); }
+    if (f === 'varsity') { for (let i = 0; i < 3; i++) line([[56, 232 + i * 4], [144, 232 + i * 4]], i % 2 ? ac : sh(base, .6), 2.4); if (!B) { fillS(ell(cx, 154, 20, 8), ac, { s: 1 }); [170, 186, 202, 218].forEach(y => fillS(ell(cx, y, 2.6, 2.6), '#f4f1ea', { s: 0 })); const st = P(p => { for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * TAU / 5, b = a + TAU / 10; p.lineTo(cx - 22 + Math.cos(a) * 9, 186 + Math.sin(a) * 9); p.lineTo(cx - 22 + Math.cos(b) * 4, 186 + Math.sin(b) * 4); } p.closePath(); }); fillS(st, ac, { s: 1 }); } else fillS(rr(70, 170, 60, 40, 8), sh(ac, .9), { s: 2 }); }
+    if (f === 'trench' && !B) { fillS(P(p => { p.moveTo(cx - 16, 152); p.lineTo(cx - 30, 160); p.lineTo(cx - 6, 206); p.closePath(); }), sh(base, .85), { s: 0 }); fillS(P(p => { p.moveTo(cx + 16, 152); p.lineTo(cx + 30, 160); p.lineTo(cx + 6, 206); p.closePath(); }), sh(base, .85), { s: 0 }); [[cx - 10, 196], [cx + 10, 196], [cx - 10, 214], [cx + 10, 214]].forEach(q => fillS(ell(q[0], q[1], 3, 3), '#3a2a1a', { s: 0 })); fillS(rr(56, 222, 88, 9, 3), sh(base, .7), { s: 1 }); fillS(rr(cx - 6, 220, 12, 13, 2), '#c9a227', { s: 0 }); }
+    if (f === 'sweater') { for (let yy = 230; yy < 246; yy += 4) line([[56, yy], [144, yy]], sh(base, .7), 1.5); if (!B) { fillS(ell(cx, 152, 17, 9), sh(base, .8), { s: 1 }); [cx - 14, cx + 14].forEach(xx => { for (let yy = 170; yy < 226; yy += 9) { x.beginPath(); x.arc(xx, yy, 4.5, .3, Math.PI - .3); x.strokeStyle = sh(base, .7); x.lineWidth = 2; x.stroke(); } }); } }
+    if (f === 'denim') { line([[cx - 30, 176], [cx + 30, 176]], '#e0a84a', 1.2); if (!B) { [cx - 22, cx + 22].forEach(xx => { fillS(rr(xx - 10, 180, 20, 16, 3), sh(base, .85), { s: 0 }); line([[xx - 10, 184], [xx + 10, 184]], '#e0a84a', 1); }); line([[cx, 156], [cx, 240]], '#e0a84a', 1.2); fillS(P(p => { p.moveTo(cx - 14, 152); p.lineTo(cx - 2, 170); p.lineTo(cx - 22, 166); p.closePath(); }), sh(base, .8), { s: 0 }); fillS(P(p => { p.moveTo(cx + 14, 152); p.lineTo(cx + 2, 170); p.lineTo(cx + 22, 166); p.closePath(); }), sh(base, .8), { s: 0 }); } }
+    if (f === 'track') { [S ? 70 : 62, S ? 124 : 132].forEach(xx => { line([[xx, 158], [xx, 240]], ac, 4); line([[xx + 5, 158], [xx + 5, 240]], '#f4f1ea', 2); }); if (!B) { line([[cx, 156], [cx, 240]], '#d6dde4', 2.5); fillS(rr(cx - 3, 158, 6, 9, 2), '#d6dde4', { s: 0 }); fillS(ell(cx, 153, 18, 7), sh(base, .75), { s: 1 }); } }
+    if (f === 'overalls') { fillS(rr(70, 186, 60, 60, 8), ac, { s: 4, hl: [80, 192, 20] }); line([[78, 154], [80, 190]], ac, 7); line([[122, 154], [120, 190]], ac, 7); if (!B) { fillS(rr(84, 194, 32, 20, 4), sh(ac, .85), { s: 1 }); [[80, 190], [120, 190]].forEach(q => fillS(ell(q[0], q[1], 4, 4), '#c9a227', { s: 1 })); } }
+    if (f === 'polo' && !B) { fillS(P(p => { p.moveTo(cx - 18, 150); p.lineTo(cx, 162); p.lineTo(cx - 14, 168); p.closePath(); }), sh(base, 1.2), { s: 0 }); fillS(P(p => { p.moveTo(cx + 18, 150); p.lineTo(cx, 162); p.lineTo(cx + 14, 168); p.closePath(); }), sh(base, 1.2), { s: 0 }); fillS(rr(cx - 4, 160, 8, 22, 2), sh(base, .85), { s: 0 }); [166, 176].forEach(y => fillS(ell(cx, y, 1.8, 1.8), '#f4f1ea', { s: 0 })); }
+    if (f === 'tank' && !B) { fillS(ell(cx, 150, 22, 14), c.sk, { s: 2 }); }
+    x.restore();
+  }
   function draw(sp, dir, fr) {
     const P0 = PX(), F = dir !== 'S' && dir !== 'B', S = dir === 'S', B = dir === 'B';
     const c = { sk: P0.SKIN[sp.skin] || P0.SKIN[1], hc: P0.HAIRC[sp.hc] || P0.HAIRC[0], shc: P0.SHIRT[sp.shirt] || P0.SHIRT[0], pc: PANTS[((sp.shirt | 0) + (sp.skin | 0)) % 6], fit: sp.fit || 'tee', hair: sp.hair || 'short', S, B, F };
+    c.ac = P0.SHIRT[sp.sc == null ? ((sp.shirt | 0) + 3) % P0.SHIRT.length : sp.sc] || '#c9a227'; if (c.fit === 'denim' && sp.shirt == null) c.shc = '#3b5f8f';
     const sw = fr === 1 ? 1 : fr === 2 ? -1 : 0, it = sp.item || 'none', ex = sp.extra;
     x.translate(0, 4 + (fr ? -2 : 0));
     const La = S ? [94, 166, -sw * .5] : [62, 166, -.12 + sw * .07], Ra = S ? [106, 166, sw * .5] : [138, 166, .12 + sw * .07];
@@ -178,7 +248,8 @@
     fillS(rr(S ? 68 : 64, 222, S ? 64 : 72, 32, 10), c.pc, { s: 4 });
     if (c.fit === 'hoodie' && !B) fillS(ell(S ? 104 : 100, 156, 34, 13), sh(c.shc, .7), { s: 3 });
     fillS(rr(88, 136, 24, 26, 8), sh(c.sk, .8), { s: 3 });
-    torso(c, sp);
+    x.save(); if (sp.cut === 'slim') { x.translate(100, 0); x.scale(.92, 1); x.translate(-100, 0); } else if (sp.cut === 'loose') { x.translate(100, 0); x.scale(1.1, 1.03); x.translate(-100, -4); } torso(c, sp); x.restore();
+    if (c.fit === 'trench') fillS(rr(S ? 70 : 62, 236, S ? 64 : 76, 40, [4, 4, 10, 10]), c.shc, { s: 5 });
     fillS(rr(S ? 66 : 62, 232, S ? 68 : 76, 9, 3), '#2a2230', { s: 0 }); if (!B) fillS(rr(S ? 110 : 94, 230, 12, 12, 2), '#c9a227', { s: 1, hl: [S ? 113 : 97, 233, 5] });
     let hL = null, hR = null;
     if (!S) { hL = arm(La, c); hR = arm(Ra, c); }
@@ -190,6 +261,7 @@
     if (S) { fillS(ell(70, 110, 8, 11), c.sk, { s: 3 }); line([[68, 106], [72, 114]], sh(c.sk, .65), 2); }
     if (!B) { face(c, sp); beard(c, sp); hairFront(c); }
     else { fillH(P(p => { p.moveTo(46, 120); p.bezierCurveTo(32, 12, 168, 12, 154, 120); p.quadraticCurveTo(100, 150, 46, 120); p.closePath(); }), c); if (c.hair === 'bun') fillH(ell(100, 34, 21, 19), c); if (c.hair === 'ponytail') fillH(rr(92, 100, 16, 90, 8), c); if (c.hair === 'braids') [80, 120].forEach(bx => { for (let i = 0; i < 6; i++) fillH(ell(bx, 132 + i * 12, 8, 7), c, { s: 2 }); }); if (c.hair === 'mohawk') fillH(rr(90, 6, 20, 120, 10), c); }
+    glasses(c, sp);
     hat(c, sp);
     x.restore();
     if (S) { hR = arm(Ra, c); }
@@ -211,7 +283,7 @@
   const cache = {};
   const key = sp => JSON.stringify(sp || {});
   IC.avhd = {
-    render,
+    render, TINT, GFRAME,
     url(sp, dir, fr) { const k = 's' + key(sp) + dir + (fr | 0); return cache[k] || (cache[k] = render(sp, dir || 'F', fr).toDataURL('image/png')); },
     mini(sp) { const k = 'm' + key(sp); if (cache[k]) return cache[k]; const src = render(sp, 'F', 0), c = document.createElement('canvas'); c.width = c.height = 128; c.getContext('2d').drawImage(src, 20, 12, 160, 160, 0, 0, 128, 128); return cache[k] = c.toDataURL('image/png'); }
   };

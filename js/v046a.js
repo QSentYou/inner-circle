@@ -10,7 +10,11 @@
   PX.HAIR.push('afro', 'curly', 'ponytail', 'sidepart', 'braids');
   const EYES = { dot: 'Classic', wide: 'Bright', sharp: 'Sharp', glow: 'Cyber glow', shades: 'Shades', scar: 'Battle scar' };
   const BEARD = { none: 'Clean', stubble: 'Stubble', mustache: 'Mustache', goatee: 'Goatee', beard: 'Full beard' };
-  const FIT = { tee: 'Tee', jacket: 'Jacket', hoodie: 'Hoodie', suit: 'Suit and tie', tactical: 'Tactical vest', armor: 'Knight armor' };
+  const FIT = { tee: 'Tee', jacket: 'Jacket', hoodie: 'Hoodie', suit: 'Suit and tie', tactical: 'Tactical vest', armor: 'Knight armor', bomber: 'Bomber', flannel: 'Flannel shirt', varsity: 'Varsity jacket', trench: 'Trench coat', sweater: 'Cable sweater', denim: 'Denim jacket', track: 'Track jacket', overalls: 'Overalls', polo: 'Polo', tank: 'Tank top' };
+  const GLS = { none: 'None', aviator: 'Aviator', wayfarer: 'Classic square', round: 'Round wire', cateye: 'Cat-eye', clubmaster: 'Browline', rect: 'Rectangle Rx', oval: 'Oval Rx', square: 'Bold square', sport: 'Sport wrap', shield: 'Shield visor' };
+  const TNT = { clear: 'Clear', smoke: 'Smoke', amber: 'Amber', rose: 'Rose', ocean: 'Ocean', emerald: 'Emerald', mirror: 'Silver mirror', sunset: 'Sunset fade' };
+  const PAT = { none: 'Solid', stripes: 'Stripes', pinstripe: 'Pinstripe', plaid: 'Plaid', camo: 'Camo', dots: 'Dots', chevron: 'Chevron', colorblock: 'Colour block' };
+  const CUT = { regular: 'Regular', slim: 'Slim', loose: 'Oversized' };
   const GEAR = { katana: 'Katana', pistol: 'Sidearm', rifle: 'Long rifle', axe: 'Battle axe', staff: 'Crystal staff' };
   Object.assign(PX.ITEMS, GEAR);
   PX.EYES = EYES; PX.BEARD = BEARD; PX.FIT = FIT; PX.FREE2 = Object.keys(GEAR);
@@ -89,7 +93,8 @@
   PX.unlocks = async () => (await unl0()).concat(PX.FREE2);
   PX.save = async function (spec) {
     const s = { skin: +spec.skin | 0, hair: String(spec.hair), hc: +spec.hc | 0, shirt: +spec.shirt | 0, item: spec.item || 'none', hat: spec.hat || 'none', extra: spec.extra || 'none' };
-    ['eyes', 'beard', 'fit'].forEach(k => { if (spec[k] && spec[k] !== ({ eyes: 'dot', beard: 'none', fit: 'tee' })[k]) s[k] = spec[k]; });
+    ['eyes', 'beard', 'fit', 'glasses', 'tint', 'pat', 'cut'].forEach(k => { if (spec[k] && spec[k] !== ({ eyes: 'dot', beard: 'none', fit: 'tee', glasses: 'none', pat: 'none', cut: 'regular' })[k]) s[k] = spec[k]; });
+    ['gc', 'sc'].forEach(k => { if (spec[k] != null && spec[k] !== '') s[k] = +spec[k] | 0; });
     const un = await PX.unlocks(); if (![s.item, s.hat, s.extra].every(x => un.includes(x))) throw new Error('That item is not unlocked yet.');
     const me = IC.ui.me.id;
     if (IC.data.mode === 'supabase') { const r = await IC.data.client().rpc('avatar_save', { p_spec: s }); if (r.error) { if (/bad avatar|bad hair|not unlocked/.test(r.error.message)) throw new Error('New faces, outfits, hair and gear switch on after the 0.4.6 database update. Classic options save now.'); throw new Error(r.error.message); } }
@@ -105,7 +110,8 @@
       ['Body', [['Skin tone', 'skin', PX.SKIN.map((c, i) => [i, c])]]],
       ['Hair', [['Style', 'hair', PX.HAIR.map(h => [h, LBL[h] || h])], ['Colour', 'hc', PX.HAIRC.map((c, i) => [i, c])]]],
       ['Face', [['Eyes', 'eyes', Object.entries(EYES)], ['Facial hair', 'beard', Object.entries(BEARD)]]],
-      ['Outfit', [['Style', 'fit', Object.entries(FIT)], ['Colour', 'shirt', PX.SHIRT.map((c, i) => [i, c])]]],
+      ['Outfit', [['Style', 'fit', Object.entries(FIT)], ['Colour', 'shirt', PX.SHIRT.map((c, i) => [i, c])], ['Pattern', 'pat', Object.entries(PAT)], ['Accent colour', 'sc', PX.SHIRT.map((c, i) => [i, c])], ['Fit', 'cut', Object.entries(CUT)]]],
+      ['Eyewear', [['Frames', 'glasses', Object.entries(GLS)], ['Lens tint', 'tint', Object.entries(TNT)], ['Frame colour', 'gc', (IC.avhd ? IC.avhd.GFRAME : ['#15121a']).map((c, i) => [i, c])]]],
       ['Gear', [['In hand', 'item', Object.entries(PX.ITEMS)]]],
       ['Extras', [['Hat', 'hat', Object.entries(PX.HATS)], ['Extra', 'extra', Object.entries(PX.EXTRAS)]]]
     ];
@@ -120,12 +126,12 @@
           const isCol = typeof v === 'string' && v[0] === '#', lock = (f === 'item' || f === 'hat' || f === 'extra') && !un.includes(k), on = String(sp[f]) === String(k);
           if (isCol) return '<button class="avsw' + (on ? ' on' : '') + '" data-f="' + f + '" data-k="' + k + '" style="--c:' + v + '" aria-label="' + title + ' ' + (+k + 1) + '"></button>';
           const t = Object.assign({}, sp, { [f]: k });
-          return '<button class="avopt' + (['hair', 'eyes', 'beard', 'hat'].includes(f) ? ' zh' : '') + (on ? ' on' : '') + (lock ? ' lk' : '') + '" data-f="' + f + '" data-k="' + esc(k) + '"' + (lock ? ' aria-disabled="true" title="' + esc(PX.HOW[k] || 'Locked') + '"' : '') + ' aria-label="' + esc(v) + (lock ? ' (locked)' : '') + '">' + (['hair', 'eyes', 'beard', 'hat'].includes(f) ? '<span class="avth"><img alt="" src="' + U(t, 'F') + '"></span>' : '<img alt="" src="' + U(t, 'F') + '">') + '<span class="xs ell">' + (lock ? '🔒 ' : '') + esc(v) + '</span></button>';
+          return '<button class="avopt' + (['hair', 'eyes', 'beard', 'hat', 'glasses', 'tint'].includes(f) ? ' zh' : '') + (on ? ' on' : '') + (lock ? ' lk' : '') + '" data-f="' + f + '" data-k="' + esc(k) + '"' + (lock ? ' aria-disabled="true" title="' + esc(PX.HOW[k] || 'Locked') + '"' : '') + ' aria-label="' + esc(v) + (lock ? ' (locked)' : '') + '">' + (['hair', 'eyes', 'beard', 'hat', 'glasses', 'tint'].includes(f) ? '<span class="avth"><img alt="" src="' + U(t, 'F') + '"></span>' : '<img alt="" src="' + U(t, 'F') + '">') + '<span class="xs ell">' + (lock ? '🔒 ' : '') + esc(v) + '</span></button>';
         }).join('') + '</div>').join('');
         box.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
           const f = b.dataset.f, k = b.dataset.k;
           if (b.classList.contains('lk')) { md.querySelector('#avlock').textContent = 'Locked: ' + (PX.HOW[k] || 'earn it in Game Night') + '.'; return; }
-          sp[f] = ['skin', 'hc', 'shirt'].includes(f) ? +k : k; md.querySelector('#avlock').textContent = ''; IC.sound && IC.sound.play('tap'); prev(); draw();
+          sp[f] = ['skin', 'hc', 'shirt', 'gc', 'sc'].includes(f) ? +k : k; if (f === 'glasses' && k !== 'none' && !sp.tint) sp.tint = /^(aviator|wayfarer|sport|shield|cateye)$/.test(k) ? 'smoke' : 'clear'; md.querySelector('#avlock').textContent = ''; IC.sound && IC.sound.play('tap'); prev(); draw();
         });
       };
       md.querySelectorAll('.avtab').forEach(t => t.onclick = () => { cat = +t.dataset.c; md.querySelectorAll('.avtab').forEach(x => x.classList.toggle('on', x === t)); draw(); });
