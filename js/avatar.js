@@ -47,7 +47,7 @@
     return o;
   }
   const cache = {};
-  function url(sp) {
+  function url(sp) { if (IC.avhd) return IC.avhd.mini(sp);
     const k = JSON.stringify(sp); if (cache[k]) return cache[k];
     const c = document.createElement('canvas'); c.width = c.height = 40; const x = c.getContext('2d'), g = grid(sp);
     g.forEach((r, j) => r.forEach((v, i) => { if (v) { x.fillStyle = v; x.fillRect(i * 2, j * 2, 2, 2); } }));

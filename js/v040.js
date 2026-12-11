@@ -115,7 +115,7 @@
     return o;
   }
   function itemCol(it) { return { wrench: '#9aa3ad', crowbar: '#b33a3a', lantern: '#ffd460', emberblade: '#ff8a3d', thornsword: '#4fbf6a', harpoon: '#8a6a42', voltblaster: '#5ad1ff', rookshield: '#9aa3ad' }[it] || '#ccc'; }
-  function spriteUrl(sp, dir, fr) {
+  function spriteUrl(sp, dir, fr) { if (IC.avhd) return IC.avhd.url(sp, dir, fr);
     const k = JSON.stringify(sp) + dir + fr; if (sCache[k]) return sCache[k];
     const c = document.createElement('canvas'); c.width = 48; c.height = 84; const x = c.getContext('2d');
     person(sp, dir, fr).forEach((r, j) => r.forEach((v, i) => { if (v) { x.fillStyle = v; x.fillRect(i * 3, j * 3, 3, 3); } }));
@@ -139,7 +139,7 @@
   };
   async function facePicker() {
     const me = IC.ui.me, e = X.mine();
-    ui.modal('<h2>How you appear</h2><p class="sm mut">Choose what shows next to your name everywhere: your pixel avatar, or a badge with your profile picture. Only people who can already see your real profile see the picture.</p><div class="row wrap" style="gap:12px">' +
+    ui.modal('<h2>How you appear</h2><p class="sm mut">Choose what shows next to your name everywhere: your avatar, or a badge with your profile picture. Only people who can already see your real profile see the picture.</p><div class="row wrap" style="gap:12px">' +
       '<button class="btn g fpick' + (e.face !== 'photo' ? ' on' : '') + '" data-f="pixel">' + PX().img(me.id, 'lg') + '<span>Pixel avatar</span></button>' +
       '<button class="btn g fpick' + (e.face === 'photo' ? ' on' : '') + '" data-f="photo"' + (me.avatar ? '' : ' disabled') + '>' + (me.avatar ? '<span class="av badge l"><img alt="" src="' + esc(me.avatar) + '"></span>' : '') + '<span>' + (me.avatar ? 'Picture badge' : 'Picture badge (add a profile picture first)') + '</span></button></div>', (md, close) => {
       md.querySelectorAll('[data-f]').forEach(b => b.onclick = async () => { try { await X.saveExtras({ face: b.dataset.f }); close(); ui.toast('Saved.'); IC.go(window.__icCur || 'me'); } catch (er) { ui.toast(er.message); } });
@@ -205,7 +205,7 @@
 
   // ---------------- views: wrap Me (look + music), More (iPhone guide), Game Night (Saga tile + avatars) ----------------
   const me0 = V.me;
-  V.me = async main => { await me0(main); const v = main.querySelector('.view h1'); if (!v) return; await X.loadExtras(); const e = X.mine(); v.insertAdjacentHTML('afterend', '<div class="card row wrap" style="gap:10px;align-items:center"><div style="flex:1;min-width:180px"><b>My look</b><div class="xs mut">Showing: ' + (e.face === 'photo' && IC.ui.me.avatar ? 'picture badge' : 'pixel avatar') + '</div></div><button class="btn g s" id="x4f">Picture or avatar</button></div>'); main.querySelector('#x4f').onclick = facePicker; };
+  V.me = async main => { await me0(main); const v = main.querySelector('.view h1'); if (!v) return; await X.loadExtras(); const e = X.mine(); v.insertAdjacentHTML('afterend', '<div class="card row wrap" style="gap:10px;align-items:center"><div style="flex:1;min-width:180px"><b>My look</b><div class="xs mut">Showing: ' + (e.face === 'photo' && IC.ui.me.avatar ? 'picture badge' : 'avatar') + '</div></div><button class="btn g s" id="x4f">Picture or avatar</button></div>'); main.querySelector('#x4f').onclick = facePicker; };
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   const ICO = { share: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="9" width="14" height="12" rx="2"/><path d="M12 3v11M8 7l4-4 4 4"/></svg>', add: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>', ok: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>' };
