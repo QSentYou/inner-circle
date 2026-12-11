@@ -138,13 +138,13 @@
   };
   async function musicPicker() {
     const e = X.mine(), cur = e.music_kind === 'track' ? e.music_ref : e.music_kind;
-    ui.modal('<h2>Profile music</h2><p class="sm mut">Plays when someone taps your boombox. Original tracks made for The Inner Circle, or upload your own audio file (MP3, OGG or M4A, up to 8 MB; only upload music you have the rights to). Nothing is embedded from YouTube or other sites, so it never gets blocked.</p><div class="list">' +
+    ui.modal('<h2>Profile music</h2><p class="sm mut">Plays when someone taps your boombox. Original tracks made for The Inner Circle. Nothing is embedded from YouTube or other sites, so it never gets blocked.</p><div class="list">' +
       '<label class="it"><input type="radio" name="mu" value="none"' + (cur === 'none' ? ' checked' : '') + '> <span style="flex:1">No music</span></label>' +
       Object.entries(TRACKS).map(([k, v]) => '<label class="it"><input type="radio" name="mu" value="' + k + '"' + (cur === k ? ' checked' : '') + '> <span style="flex:1">' + v + ' <span class="xs mut">original chiptune</span></span><button class="btn g s" data-pv="' + k + '">Preview</button></label>').join('') +
-      '<label class="it"><input type="radio" name="mu" value="upload"' + (cur === 'upload' ? ' checked' : '') + '> <span style="flex:1">My upload' + (e.music_kind === 'upload' ? ': ' + esc(e.music_title) : '') + '</span><input type="file" id="muf" accept="audio/mpeg,audio/ogg,audio/mp4,audio/x-m4a,audio/aac,audio/wav" aria-label="Upload audio"></label></div><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn s" id="mus">Save</button></div>', (md, close) => {
+      (IC.ui.me && IC.ui.me.role === 'admin' || e.music_kind === 'upload' ? '<label class="it"><input type="radio" name="mu" value="upload"' + (cur === 'upload' ? ' checked' : '') + '> <span style="flex:1">My upload' + (e.music_kind === 'upload' ? ': ' + esc(e.music_title) : '') + '</span><input type="file" id="muf" accept="audio/mpeg,audio/ogg,audio/mp4,audio/x-m4a,audio/aac,audio/wav" aria-label="Upload audio"></label>' : '') + '</div><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn s" id="mus">Save</button></div>', (md, close) => {
       const pv = new Audio(); md.querySelectorAll('[data-pv]').forEach(b => b.onclick = ev => { ev.preventDefault(); pv.src = 'audio/' + b.dataset.pv + '.mp3'; pv.play(); setTimeout(() => pv.pause(), 8000); });
       md.querySelector('#mus').onclick = async () => {
-        const v = (md.querySelector('input[name=mu]:checked') || {}).value || 'none', fl = md.querySelector('#muf').files[0];
+        const v = (md.querySelector('input[name=mu]:checked') || {}).value || 'none', fl = (md.querySelector('#muf') || { files: [] }).files[0];
         try {
           if (v === 'upload') { if (fl) { if (fl.size > 8e6) throw new Error('That file is over 8 MB.'); const p = await D.putBlob(fl); await X.saveExtras({ music_kind: 'upload', music_ref: p, music_title: fl.name.replace(/\.[^.]+$/, '').slice(0, 60) }); } else if (e.music_kind !== 'upload') throw new Error('Choose a file first.'); }
           else await X.saveExtras(v === 'none' ? { music_kind: 'none', music_ref: '', music_title: '' } : { music_kind: 'track', music_ref: v, music_title: TRACKS[v] });

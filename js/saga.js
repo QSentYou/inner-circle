@@ -80,7 +80,7 @@
     const foes = boss ? [mkFoe(R.boss, 0)] : Array.from({ length: 1 + Math.floor(Math.random() * Math.min(3, 1 + S.stage)) }, (_, i) => mkFoe(R.foes[Math.floor(Math.random() * R.foes.length)], i));
     const allies = S.party.map((h, i) => ({ h, k: 'a' + i, atb: 30 + Math.random() * 30, guard: 0 }));
     let log = [boss ? R.boss.n + ' blocks the way!' : 'Monsters appear!'], busy = null, over = false, enraged = false, tm = null;
-    const music = boss && IC.sound && !IC.sound.muted() ? new Audio('audio/boss-rush.mp3') : null; if (music) { music.loop = true; music.volume = .35; music.play().catch(() => { }); }
+    const music = boss && IC.sound && !IC.sound.muted() ? (IC.music && IC.music.stop && IC.music.stop(), new Audio('audio/boss-rush.mp3')) : null; if (music) { music.loop = true; music.volume = .35; music.play().catch(() => { }); }
     main.innerHTML = '<div class="view saga"><div class="battle" style="background-image:url(img/w/rpg-bg-' + R.bg + '.webp)"><div class="bgf" style="' + (R.f ? 'backdrop-filter:' + R.f + ';-webkit-backdrop-filter:' + R.f : '') + '"></div><div class="foes"></div><div class="allies"></div></div><div class="blog" aria-live="polite"></div><div class="bcmd"></div></div>';
     const fEl = $(main, '.foes'), aEl = $(main, '.allies'), lEl = $(main, '.blog'), cEl = $(main, '.bcmd');
     const render = () => {

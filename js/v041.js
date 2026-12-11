@@ -51,7 +51,8 @@
       setTimeout(function () { if (!ON.ready) { ON.failed = true; changed(); } }, 8000);
     } catch (e) { }
   }
-  document.addEventListener('visibilitychange', track);
+  // Battery + heat: pause when the tab is hidden or the screen locks (unless Keep playing in background is ticked); resume on return.
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { if (!au.paused && !cfg.bg) { P.resume = true; au.pause(); } } else if (P.resume) { P.resume = false; if (P.want && P.who && au.src) au.play().catch(function () { }); } });
   setInterval(function () { if (IC.ui.me) startPresence(); }, 1500);
   async function onlineRows() {
     var ms = (IC.ui.members || []).filter(function (m) { return m.status === 'approved'; }), out = [];
@@ -78,19 +79,20 @@
   var TR = { 'starlit-plaza': 'Starlit Plaza', 'neon-drift': 'Neon Drift', 'campfire-waltz': 'Campfire Waltz', 'boss-rush': 'Boss Rush' };
   var MIXES = [['Chill mix', ['starlit-plaza', 'campfire-waltz'], 'order'], ['Night drive', ['neon-drift', 'starlit-plaza', 'boss-rush'], 'shuffle'], ['Boss rush', ['boss-rush', 'neon-drift'], 'shuffle'], ['All originals', Object.keys(TR), 'shuffle']];
   var CK = function () { return 'ic.v1.x41.music.' + (meId() || 'x'); };
-  var cfg = { list: [], up: [], mode: 'shuffle', vol: 0.7, auto: false };
-  function loadCfg() { var o = null; try { o = JSON.parse(localStorage.getItem(CK()) || 'null'); } catch (e) { } cfg = Object.assign({ list: [], up: [], mode: 'shuffle', vol: 0.7, auto: false }, o || {}); return cfg; }
+  var cfg = { list: [], up: [], mode: 'shuffle', vol: 0.7, auto: false, bg: false };
+  function loadCfg() { var o = null; try { o = JSON.parse(localStorage.getItem(CK()) || 'null'); } catch (e) { } var n = Object.assign({ list: [], up: [], mode: 'shuffle', vol: 0.7, auto: false, bg: false }, o || {}); Object.keys(cfg).forEach(function (k) { delete cfg[k]; }); Object.assign(cfg, n); return cfg; }
   var saveCfg = function () { localStorage.setItem(CK(), JSON.stringify(cfg)); };
-  var au = new Audio(); au.preload = 'auto'; au.setAttribute('playsinline', ''); au.setAttribute('webkit-playsinline', '');
+  var au = new Audio(); au.preload = 'metadata'; au.setAttribute('playsinline', ''); au.setAttribute('webkit-playsinline', '');
   var P = { who: null, q: [], i: 0, title: '', want: false }, urlCache = {};
   var ext = function () { return au.canPlayType('audio/ogg') ? '.ogg' : '.mp3'; };
   async function itemUrl(it) {
     if (it.k === 'x') return it.url;
     if (it.k === 't') return 'audio/' + it.id + ext();
+    if (it.k === 'l') return IC.lib.url(it.path);
     var c = urlCache[it.path]; if (c && Date.now() - c.t < 40 * 60000) return c.u;
     var u = await X().mediaUrl(it.path); urlCache[it.path] = { u: u, t: Date.now() }; return u;
   }
-  function items() { return cfg.list.map(function (id) { if (id.indexOf('track:') === 0) { var k = id.slice(6); return TR[k] ? { k: 't', id: k, title: TR[k] } : null; } var u = cfg.up.filter(function (x) { return 'up:' + x.id === id; })[0]; return u ? { k: 'u', path: u.path, title: u.title } : null; }).filter(Boolean); }
+  function items() { return cfg.list.map(function (id) { if (id.indexOf('track:') === 0) { var k = id.slice(6); return TR[k] ? { k: 't', id: k, title: TR[k] } : null; } if (id.indexOf('lib:') === 0) { var l = IC.lib && IC.lib.get(id.slice(4)); return l ? { k: 'l', path: l.path, title: l.title } : null; } var u = cfg.up.filter(function (x) { return 'up:' + x.id === id; })[0]; return u ? { k: 'u', path: u.path, title: u.title } : null; }).filter(Boolean); }
   function shuffled(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function sync() {
     var on = !au.paused && !!P.who, mine = meId();
@@ -102,9 +104,9 @@
   function meta() { var ms = navigator.mediaSession; if (!ms || !window.MediaMetadata) return; try { ms.metadata = new MediaMetadata({ title: P.title || 'My music', artist: 'The Inner Circle', album: P.who === 'me' ? 'My mix' : 'Profile music', artwork: [{ src: 'img/icon-512.png', sizes: '512x512', type: 'image/png' }] }); } catch (e) { } }
   async function playIdx(i) {
     var it = P.q[i]; if (!it) return false; P.i = i; P.title = it.title || 'Music'; P.want = true;
-    try { au.src = await itemUrl(it); au.loop = P.q.length === 1; au.volume = cfg.vol; await au.play(); } catch (e) { sync(); if (e && e.name === 'NotAllowedError') ui.toast('Tap the boombox again to play.'); return false; }
+    try { au.src = await itemUrl(it); au.loop = P.q.length === 1; au.volume = cfg.vol; await au.play(); } catch (e) { sync(); if (e && e.name === 'NotAllowedError') ui.toast('Tap the boombox again to play.'); else ui.toast('That song could not be played.'); return false; }
     meta(); sync();
-    var nx = P.q[(i + 1) % P.q.length]; if (nx && nx.k === 'u' && P.q.length > 1) itemUrl(nx).catch(function () { });
+    var nx = P.q[(i + 1) % P.q.length]; if (nx && (nx.k === 'u' || nx.k === 'l') && P.q.length > 1) itemUrl(nx).catch(function () { });
     return true;
   }
   function next() { if (!P.q.length) return; playIdx((P.i + 1) % P.q.length); }
@@ -115,7 +117,7 @@
   try { var msn = navigator.mediaSession; if (msn) { msn.setActionHandler('play', function () { au.play(); }); msn.setActionHandler('pause', function () { P.want = false; au.pause(); }); msn.setActionHandler('nexttrack', next); msn.setActionHandler('previoustrack', prev); } } catch (e) { }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && P.want && au.paused && au.src && P.who) au.play().catch(function () { }); });
   async function startMine() {
-    loadCfg(); var its = items();
+    loadCfg(); if (IC.lib) { await IC.lib.load(); await IC.lib.pull(cfg, saveCfg); } var its = items();
     if (!its.length) { var e = X().mine(); if (e && e.music_kind !== 'none') { var s = await M.src(e); if (s) { P.who = 'me'; P.q = [{ k: 'x', url: s, title: e.music_title || 'My profile song' }]; return playIdx(0); } } picker(); return false; }
     P.who = 'me'; P.q = cfg.mode === 'one' ? [its[0]] : cfg.mode === 'shuffle' ? shuffled(its) : its; return playIdx(0);
   }
@@ -130,60 +132,24 @@
   M.toggle = toggle; M.stop = function () { P.want = false; au.pause(); }; M.wire = function () { };
   M.boom = function (owner, label) {
     var mine = owner === meId(), on = !au.paused && P.who && owner === (P.who === 'me' ? meId() : P.who);
-    return '<span class="boomw"><button class="boom' + (on ? ' on' : '') + '" type="button" data-owner="' + esc(owner) + '" aria-label="' + esc(label || (mine ? 'My music: tap to play or pause, use Choose music to pick songs' : 'Play or stop profile music')) + '"><img alt="" src="img/px/boombox.webp"><span class="notes" aria-hidden="true">♪ ♫</span></button>' + (mine ? '<button class="boomset" type="button" aria-label="Choose my music: songs, playlist or mix">♫ Choose music</button>' : '') + '</span>';
+    return '<span class="boomw"><button class="boom' + (on ? ' on' : '') + '" type="button" data-owner="' + esc(owner) + '" aria-label="' + esc(label || (mine ? 'Open the boombox: my music, library and requests' : 'Play or stop profile music')) + '"><img alt="" src="img/px/boombox.webp"><span class="notes" aria-hidden="true">♪ ♫</span></button>' + '</span>';
   };
   // One delegated handler drives every boombox (header, My Room, player cards, profiles).
-  var lpT = 0, lpDone = false, isMineEl = function (b) { return b.id === 'bx' || b.dataset.owner === meId(); };
-  document.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest('.boom[data-owner], #bx'); if (!b || !isMineEl(b)) return; lpDone = false; clearTimeout(lpT); lpT = setTimeout(function () { lpDone = true; picker(); }, 500); }, true);
-  ['pointerup', 'pointercancel'].forEach(function (t) { document.addEventListener(t, function () { clearTimeout(lpT); }, true); });
+  var isMineEl = function (b) { return b.id === 'bx' || b.dataset.owner === meId(); };
   document.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest('.boom, #bx')) e.preventDefault(); });
   document.addEventListener('click', function (e) {
-    var s = e.target.closest && e.target.closest('.boomset, #bxset'); if (s) { e.preventDefault(); e.stopPropagation(); picker(); return; }
     var b = e.target.closest && e.target.closest('.boom[data-owner], #bx'); if (!b) return;
-    e.preventDefault(); e.stopPropagation(); if (lpDone) { lpDone = false; return; }
-    toggle(b.dataset.owner || meId());
+    e.preventDefault(); e.stopPropagation();
+    if (isMineEl(b)) { picker(); return; } // my own boombox = the one music panel
+    toggle(b.dataset.owner);
   }, true);
   // Optional: start my mix on the first tap after opening the app (browsers need a tap before audio).
   var armed = false;
   function arm() { if (armed) return; armed = true; var f = function () { if (!meId()) { return; } removeEventListener('click', f, true); loadCfg(); if (cfg.auto && cfg.list.length && !P.who) startMine(); }; addEventListener('click', f, true); }
-  var ar = setInterval(function () { if (meId()) { clearInterval(ar); loadCfg(); if (cfg.auto) arm(); } }, 800);
+  var ar = setInterval(function () { if (document.hidden) return; if (meId()) { clearInterval(ar); loadCfg(); if (cfg.auto) arm(); } }, 1500);
 
-  function picker() {
-    loadCfg();
-    ui.modal('<h2>My music</h2><div class="xs mut mnow">Stopped</div><div class="sec">Quick mixes</div><div class="row wrap" id="mx">' + MIXES.map(function (m, i) { return '<button class="chip" data-mx="' + i + '">' + esc(m[0]) + '</button>'; }).join('') + '</div>' +
-      '<div class="sec" style="margin-top:12px">Play order</div><div class="row wrap" id="mm"><button class="chip" data-m="one">Loop one song</button><button class="chip" data-m="order">Playlist in order</button><button class="chip" data-m="shuffle">Shuffle mix</button></div>' +
-      '<div class="sec" style="margin-top:12px">My songs <span class="xs mut">tick the ones you want</span></div><div class="list mlist" id="ml"></div>' +
-      '<div class="row wrap" style="margin-top:8px"><label class="btn g s" for="mup">＋ Add my own audio</label><input type="file" id="mup" accept="audio/*" multiple hidden></div>' +
-      '<div class="row" style="margin-top:10px;gap:10px"><span class="xs">Volume</span><input type="range" id="mv" min="0" max="100" step="5" aria-label="Music volume" style="flex:1"></div>' +
-      '<label class="it" style="margin-top:6px"><input type="checkbox" id="ma"> <span style="flex:1">Start my music when I open the app<div class="xs mut">Your first tap starts it (browsers do not allow sound before a tap).</div></span></label>' +
-      '<div class="row wrap" style="margin-top:12px"><button class="btn s" id="msv">Save &amp; play</button><button class="btn g s" id="mst">Stop</button><span class="sp"></span><button class="btn g s" id="mpf">Profile song…</button></div>' +
-      '<p class="xs mut" style="margin-top:10px">Only original loops and files you upload yourself (private to the circle, 8 MB each; upload music you have the rights to). Nothing is embedded from YouTube or other sites, so it can not be blocked. <b>Background play:</b> Android keeps playing with the screen off and shows lock-screen controls. On iPhone, music keeps playing when you switch apps or lock the screen once it is started, with lock-screen controls; iOS may stop it after a call, a low-memory event, or if you close the app. Volume on iPhone uses the side buttons.</p>', function (md, close) {
-      var q = function (s) { return md.querySelector(s); };
-      function paint() {
-        q('#ml').innerHTML = Object.keys(TR).map(function (k) { return { id: 'track:' + k, t: TR[k], s: 'original loop', k: k }; }).concat(cfg.up.map(function (u) { return { id: 'up:' + u.id, t: u.title, s: 'my upload', u: u.id }; })).map(function (r) {
-          return '<div class="it mrow"><label class="mck"><input type="checkbox" data-id="' + esc(r.id) + '"' + (cfg.list.indexOf(r.id) >= 0 ? ' checked' : '') + '><span class="mt"><b class="ell">' + esc(r.t) + '</b><span class="xs mut">' + r.s + '</span></span></label><button class="btn g s" data-pl="' + esc(r.id) + '" aria-label="Play ' + esc(r.t) + '">▶</button>' + (r.u ? '<button class="btn g s" data-rm="' + esc(r.u) + '">Remove</button>' : '') + '</div>';
-        }).join('');
-        md.querySelectorAll('#mm .chip').forEach(function (c) { c.classList.toggle('on', c.dataset.m === cfg.mode); c.setAttribute('aria-pressed', String(c.dataset.m === cfg.mode)); });
-        q('#mv').value = Math.round(cfg.vol * 100); q('#ma').checked = !!cfg.auto; sync();
-        md.querySelectorAll('[data-id]').forEach(function (c) { c.onchange = function () { var id = c.dataset.id, i = cfg.list.indexOf(id); if (c.checked && i < 0) cfg.list.push(id); if (!c.checked && i >= 0) cfg.list.splice(i, 1); saveCfg(); }; });
-        md.querySelectorAll('[data-pl]').forEach(function (b) { b.onclick = function () { var id = b.dataset.pl, tmp = cfg.list; cfg.list = [id]; var its = items(); cfg.list = tmp; if (!its.length) return; P.who = 'me'; P.q = its; playIdx(0); }; });
-        md.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { var id = b.dataset.rm, u = cfg.up.filter(function (x) { return x.id === id; })[0]; cfg.up = cfg.up.filter(function (x) { return x.id !== id; }); cfg.list = cfg.list.filter(function (x) { return x !== 'up:' + id; }); saveCfg(); if (u && D.delBlob) D.delBlob(u.path).catch(function () { }); paint(); }; });
-      }
-      md.querySelectorAll('[data-mx]').forEach(function (b) { b.onclick = function () { var m = MIXES[+b.dataset.mx]; cfg.list = m[1].map(function (k) { return 'track:' + k; }); cfg.mode = m[2]; saveCfg(); paint(); }; });
-      md.querySelectorAll('#mm .chip').forEach(function (c) { c.onclick = function () { cfg.mode = c.dataset.m; saveCfg(); paint(); }; });
-      q('#mv').oninput = function (e) { cfg.vol = e.target.value / 100; au.volume = cfg.vol; saveCfg(); };
-      q('#ma').onchange = function (e) { cfg.auto = e.target.checked; saveCfg(); };
-      q('#mup').onchange = async function (e) {
-        var fs = Array.prototype.slice.call(e.target.files || []); e.target.value = '';
-        for (var i = 0; i < fs.length; i++) { var f = fs[i]; try { if (f.size > 8e6) throw new Error(f.name + ' is over 8 MB.'); if (!/^audio\//.test(f.type) && !/\.(mp3|ogg|m4a|aac|wav)$/i.test(f.name)) throw new Error(f.name + ' is not an audio file.'); ui.toast('Uploading ' + f.name + '…'); var p = await D.putBlob(f), id = 'u' + Date.now().toString(36) + i; cfg.up.push({ id: id, path: p, title: f.name.replace(/\.[^.]+$/, '').slice(0, 50) }); cfg.list.push('up:' + id); saveCfg(); paint(); } catch (er) { ui.toast(er.message || 'Upload failed.'); } }
-      };
-      q('#msv').onclick = async function () { if (!cfg.list.length) return ui.toast('Tick at least one song first, or pick a quick mix.'); saveCfg(); P.who = null; au.pause(); var ok = await startMine(); if (ok) { ui.toast('Playing ' + P.title); close(); } };
-      q('#mst').onclick = function () { P.want = false; au.pause(); sync(); };
-      q('#mpf').onclick = function () { close(); X().musicPicker(); };
-      paint();
-    });
-  }
-  IC.musicPicker = picker; IC.player = { toggle: toggle, next: next, prev: prev, audio: au, state: P };
+  function picker() { if (IC.boombox) IC.boombox.open(); else ui.toast('Music is loading, try again.'); }
+  IC.musicPicker = picker; IC.player = { toggle: toggle, next: next, prev: prev, audio: au, state: P, cfg: function () { return cfg; }, load: loadCfg, save: saveCfg, items: items, play: function (its) { P.who = 'me'; P.q = its; return playIdx(0); }, start: startMine, sync: sync, TR: TR, MIXES: MIXES, ext: ext };
 
   // ================= 4. Town (who is here now) + Star chart (who is connected to whom) =================
   // Distinct jobs, linked together:
