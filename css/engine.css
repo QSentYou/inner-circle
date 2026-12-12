@@ -136,3 +136,20 @@ body[data-tier=desktop] .sv-btns{display:none}
 @media (min-width:900px){.st-comp{grid-template-columns:1fr 1fr}.st-port{bottom:170px}}
 /* 0.5.1 vanguard missions */
 .sv-mis{display:grid;gap:8px}.sv-mb{text-align:left;display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,216,120,.25);background:rgba(20,26,46,.85);color:inherit;cursor:pointer}.sv-mb.done{border-color:#5fe08a}.sv-load{display:grid;gap:10px}.sv-lw b{display:block;margin-bottom:4px}
+/* 0.5.1 Kindling pet */
+.pet-home{margin:10px 0;padding:12px;border-radius:14px;background:linear-gradient(160deg,rgba(28,42,40,.92),rgba(14,20,30,.95));border:1px solid rgba(140,230,200,.25)}
+.pet-head{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}.pet-head b{color:#bff5df;font-size:16px}
+.pet-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.pet-side{flex:1;min-width:180px}
+.pet-wrap{position:relative;width:120px;height:120px;display:grid;place-items:end center}.pet-wrap.big{width:140px;height:140px}
+.pet-sprite{max-width:100%;max-height:100%;object-fit:contain;animation:petBob 2.4s ease-in-out infinite;filter:drop-shadow(0 8px 6px rgba(0,0,0,.4))}
+.pet-wrap.asleep .pet-sprite{animation:petSleep 4s ease-in-out infinite;filter:brightness(.7) drop-shadow(0 8px 6px rgba(0,0,0,.4))}
+.pet-z{position:absolute;top:6px;right:8px;color:#cfe8ff;font-weight:900;animation:petZ 2s infinite}
+.pet-wear{position:absolute;width:38px;height:38px;object-fit:contain;pointer-events:none}.pet-wear.helm{top:2px;left:50%;transform:translateX(-50%)}.pet-wear.amulet,.pet-wear.gem{bottom:28px;left:50%;transform:translateX(-50%);width:30px;height:30px}.pet-wear.ring{bottom:12px;right:14px;width:26px;height:26px}
+.pet-sprite.pet-jump{animation:petJump .6s ease-out}.pet-say{position:absolute;top:-6px;left:50%;transform:translateX(-50%);background:#fff;color:#1a1a2a;font:800 12px/1 system-ui;padding:6px 9px;border-radius:12px;white-space:nowrap;animation:kcBan 1.8s forwards;z-index:2}
+@keyframes petBob{50%{transform:translateY(-6px) scale(1.02,.98)}}@keyframes petSleep{50%{transform:scale(1.03,.97)}}@keyframes petZ{0%{opacity:0;transform:translateY(6px)}50%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}@keyframes petJump{30%{transform:translateY(-26px) rotate(-6deg)}60%{transform:translateY(0) scale(1.08,.92)}}
+.pet-bars{display:grid;gap:5px}.pet-bar{display:grid;grid-template-columns:56px 1fr;align-items:center;gap:6px;font-size:12px}.pet-bar i{height:9px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}.pet-bar b{display:block;height:100%;border-radius:9px;transition:width .6s}
+.pet-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.pet-egg{background:none;border:0;cursor:pointer;padding:0}.pet-egg .pet-sprite{animation:petWobble 1.6s ease-in-out infinite}@keyframes petWobble{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+.pet-wearg{display:flex;gap:8px;flex-wrap:wrap}.pet-wo{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(20,26,46,.8);color:inherit;min-width:64px;cursor:pointer;text-transform:capitalize}.pet-wo.on{border-color:#ffd84a}.pet-wo img{width:36px;height:36px;object-fit:contain}
+.pet-game{margin-top:8px}.pet-game canvas{width:100%;max-width:480px;border-radius:12px;touch-action:none;display:block}.pet-gsel{display:flex;gap:8px}
+.tp{position:relative}.tp-pet{position:absolute;width:26px;height:26px;object-fit:contain;right:-14px;bottom:18px;animation:petBob 1.6s ease-in-out infinite;pointer-events:none}
+.tp img.tp-pet{width:24px!important;height:24px!important;max-width:24px!important}
