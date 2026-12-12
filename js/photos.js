@@ -19,14 +19,14 @@
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
     return { blob, w, h };
   }
-  async function addFiles(files, album, by) {
+  async function addFiles(files, album, by, main) {
     const ui = IC.ui; const out = []; let i = 0;
     for (const f of files) {
       if (!/^image\//.test(f.type)) continue;
       i++; ui.toast('Processing photo ' + i + ' of ' + files.length + '…', 900);
       try {
         const full = await compress(f, 2048, 0.82), th = await compress(f, 480, 0.72);
-        const p = { _file: f, id: 'p-' + IC.uid(), album, blob: await IC.data.putBlob(full.blob), thumb: await IC.data.putBlob(th.blob), w: full.w, h: full.h, caption: '', by, at: Date.now() + i, tags: [], reactions: {}, comments: [], fav: [] };
+        const p = { _file: f, id: 'p-' + IC.uid(), album, blob: await IC.data.putBlob(full.blob), thumb: await IC.data.putBlob(th.blob), w: full.w, h: full.h, caption: '', by, main: !!main, at: Date.now() + i, tags: [], reactions: {}, comments: [], fav: [] };
         await IC.data.put('photos', p); out.push(p);
       } catch (e) { ui.toast('Could not read ' + f.name); }
     }
@@ -37,7 +37,8 @@
   async function view(main) {
     const ui = IC.ui, me = ui.me;
     const [photos, albums] = await Promise.all([IC.data.list('photos'), IC.data.list('albums')]);
-    let list = photos.slice();
+    let list = photos.slice(); const wallOf = st.wall, wm = wallOf ? ui.mem(wallOf) : null, mine = !wallOf || wallOf === me.id;
+    list = wallOf ? list.filter(p => p.by === wallOf) : list.filter(p => p.main !== false);
     if (st.album === 'fav') list = list.filter(p => (p.fav || []).includes(me.id));
     else if (st.album !== 'all') list = list.filter(p => p.album === st.album);
     const q = st.q.trim().toLowerCase();
@@ -48,10 +49,10 @@
     const cover = id => photos.filter(p => id === 'all' || (id === 'fav' ? (p.fav || []).includes(me.id) : p.album === id)).sort((a, b) => b.at - a.at)[0];
     const cnt = id => photos.filter(p => id === 'all' || (id === 'fav' ? (p.fav || []).includes(me.id) : p.album === id)).length;
     const cards = [{ id: 'all', name: 'All photos' }, { id: 'fav', name: '♥ Favorites' }, ...albums];
-    main.innerHTML = '<div class="view"><div class="row"><h1 style="flex:1">Photo Wall</h1><button class="btn s" id="up">+ Upload</button><input type="file" id="fi" accept="image/*" multiple hidden></div>' +
+    main.innerHTML = '<div class="view"><div class="row"><h1 style="flex:1">' + (wallOf ? ui.esc(wallOf === me.id ? 'My Photo Wall' : ((wm || {}).name || 'Member') + '’s Photo Wall') : 'Main Wall') + '</h1>' + (wallOf ? '<button class="btn g s" id="mainwall">Main wall</button>' : '<button class="btn g s" id="mywall">My wall</button>') + (mine ? '<button class="btn s" id="up">+ Upload</button>' : '') + '<input type="file" id="fi" accept="image/*" multiple hidden></div>' + (mine ? '<label class="mw-opt"><input type="checkbox" id="mwc"' + (localStorage.getItem('ic.v1.mwdef') === '1' ? ' checked' : '') + '> Display new uploads on the main wall</label>' : '') + (wallOf ? '' : '<div class="xs mut" style="margin:-4px 0 8px">Only photos their owners chose to display here. Everyone’s full collection lives on their own Photo Wall.</div>') +
       '<div class="albums" id="albs">' + cards.map(a => '<div class="alb' + (st.album === a.id ? ' on' : '') + '" data-a="' + a.id + '" role="button" tabindex="0"><div class="cv" data-cover="' + ((cover(a.id) || {}).id || '') + '"></div><div class="nm">' + ui.esc(a.name) + '<div class="ct">' + cnt(a.id) + ' photos</div></div></div>').join('') + '<div class="alb new" id="na" role="button" tabindex="0"><div class="cv">+</div><div class="nm">New album<div class="ct">&nbsp;</div></div></div></div>' +
       '<div class="tools"><input type="search" id="q" placeholder="Search captions, people, albums" value="' + ui.esc(st.q) + '" aria-label="Search photos"><select id="so" aria-label="Sort"><option value="new">Newest</option><option value="old">Oldest</option><option value="loved">Most loved</option><option value="cap">Caption A–Z</option></select></div>' +
-      (list.length ? '<div class="grid" id="grid">' + list.map((p, i) => '<figure class="tile" data-i="' + i + '" style="margin:0 0 8px"><img alt="' + ui.esc(p.caption || 'Photo') + '" data-p="' + p.id + '"' + (p.w ? ' width="' + p.w + '" height="' + p.h + '" style="aspect-ratio:' + p.w + '/' + p.h + ';height:auto"' : '') + '><figcaption class="meta"><span class="cap">' + ui.esc(p.caption || '') + '</span>' + ((p.fav || []).includes(me.id) ? '<span class="fav">♥</span>' : '') + (score(p) ? '<span>✦ ' + score(p) + '</span>' : '') + ((p.tags || []).length ? '<span>@' + p.tags.length + '</span>' : '') + '</figcaption></figure>').join('') + '</div>'
+      (list.length ? '<div class="grid" id="grid">' + list.map((p, i) => '<figure class="tile" data-i="' + i + '" style="margin:0 0 8px"><img alt="' + ui.esc(p.caption || 'Photo') + '" data-p="' + p.id + '"' + (p.w ? ' width="' + p.w + '" height="' + p.h + '" style="aspect-ratio:' + p.w + '/' + p.h + ';height:auto"' : '') + '><figcaption class="meta"><span class="cap">' + ui.esc(p.caption || '') + '</span>' + ((p.fav || []).includes(me.id) ? '<span class="fav">♥</span>' : '') + (score(p) ? '<span>✦ ' + score(p) + '</span>' : '') + ((p.tags || []).length ? '<span>@' + p.tags.length + '</span>' : '') + '</figcaption>' + (p.by === me.id ? '<button class="mw-tg' + (p.main !== false ? ' on' : '') + '" data-mw="' + p.id + '" aria-label="Toggle display on main wall">' + (p.main !== false ? 'On main wall' : 'My wall only') + '</button>' : '') + '</figure>').join('') + '</div>'
         : '<div class="card mut">No photos here yet. Tap + Upload to add some (you can pick many at once).</div>') +
       ui.footer() + '</div>';
     main.querySelector('#so').value = st.sort;
@@ -62,8 +63,12 @@
     let qt; main.querySelector('#q').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { st.q = e.target.value; view(main).then(() => { const q = main.querySelector('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }); }, 300); };
     main.querySelector('#so').onchange = e => { st.sort = e.target.value; view(main); };
     const fi = main.querySelector('#fi');
-    main.querySelector('#up').onclick = () => fi.click();
-    fi.onchange = async () => { const files = [...fi.files]; if (!files.length) return; const album = (st.album === 'all' || st.album === 'fav') ? 'a-roll' : st.album; const added = await addFiles(files, album, me.id); ui.toast(added.length + ' photo' + (added.length === 1 ? '' : 's') + ' added'); view(main); };
+    const upb = main.querySelector('#up'); if (upb) upb.onclick = () => fi.click();
+    const mwc = main.querySelector('#mwc'); if (mwc) mwc.onchange = () => localStorage.setItem('ic.v1.mwdef', mwc.checked ? '1' : '0');
+    const mwb = main.querySelector('#mywall'); if (mwb) mwb.onclick = () => { st.wall = me.id; view(main); };
+    const mnb = main.querySelector('#mainwall'); if (mnb) mnb.onclick = () => { st.wall = null; view(main); };
+    main.querySelectorAll('[data-mw]').forEach(b => b.onclick = async e => { e.stopPropagation(); const p = photos.find(x => x.id === b.dataset.mw); if (!p || p.by !== me.id) return; p.main = p.main === false ? true : false; try { await IC.data.put('photos', p); ui.toast(p.main ? 'Now on the main wall.' : 'Pulled off the main wall. Still on your wall.'); } catch (er) { ui.toast(er.message); } view(main); });
+    fi.onchange = async () => { const files = [...fi.files]; if (!files.length) return; const album = (st.album === 'all' || st.album === 'fav') ? 'a-roll' : st.album; const added = await addFiles(files, album, me.id, !!(main.querySelector('#mwc') || {}).checked); ui.toast(added.length + ' photo' + (added.length === 1 ? '' : 's') + ' added'); view(main); };
     main.querySelectorAll('.tile').forEach(el => el.onclick = () => viewer(list, +el.dataset.i, () => view(main)));
   }
 
@@ -205,5 +210,6 @@
     });
   }
   window.IC = window.IC || {};
-  IC.photos = { view, viewer, addFiles, photoUrl, compress, tagPlacer };
+  IC.photos = { view, viewer, addFiles, photoUrl, compress, tagPlacer, st };
+  IC.wall = id => { st.wallNext = id; IC.go('photos'); };
 })();

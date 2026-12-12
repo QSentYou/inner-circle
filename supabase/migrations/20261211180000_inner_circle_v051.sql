@@ -67,3 +67,14 @@ begin
 end $$;
 revoke all on function public.avatar_v2_save(jsonb) from public;
 grant execute on function public.avatar_v2_save(jsonb) to authenticated;
+
+-- ---------- P1: personal Photo Walls + opt-in main wall ----------
+-- Existing photos keep their place on the main wall (the column is added with default true, so every current row gets true);
+-- new uploads default to the owner's personal wall only. Safe to run twice.
+alter table public.photos add column if not exists on_main_wall boolean not null default true;
+alter table public.photos alter column on_main_wall set default false;
+create index if not exists photos_main_wall_idx on public.photos (on_main_wall, created_at desc);
+create index if not exists photos_author_idx on public.photos (author, created_at desc);
+-- matches photos_insert (author = auth.uid()) and photos_update (author or admin); RLS still gates every row
+grant insert (on_main_wall), update (on_main_wall) on public.photos to authenticated;
+notify pgrst, 'reload schema';

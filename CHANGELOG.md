@@ -1,69 +1,148 @@
-# Inner Circle 0.5.0 (Dec 11, 2026)
+# Inner Circle 0.5.1 (Dec 11, 2026)
 
-Built on live main a00cdcc. The v049 migration is a prerequisite. Status: **built, tested in demo mode, NOT pushed, NOT published, migration NOT run.**
+Built on live main b56d51c (v050 applied). Status: **built, tested in demo mode, NOT pushed, NOT published, migrations NOT run.**
+
+## Rename: Bramble League is now Kindred Clash
+Every user-facing string now says **Kindred Clash**: menus, Game Night, Town, duels ("Kindred Clash duel"), the pet and this changelog. Internal identifiers (critters.js, `critter_dex`, `ic.v1.*` keys) are unchanged, so existing saves, dex entries and teams keep working.
+
+## Wordmark (Fred's pick: option b)
+The wax seal plus the "Inner Circle" script in red #7D1415 with a faint golden outer glow. It's legible on dark backgrounds and appears in the header, the first-time intro reveal, the loading/boot screen, the favicon and the PWA icons (192, 512, maskable, apple-touch). manifest.webmanifest already points to those files.
 
 ## Items (in priority order)
-1. **Shardbound Saga, an original isometric tactics RPG** (js/engine/tactics.js). It has an 8x8 iso grid with heights 0–4, water and lava tiles, painted chibi sprites (idle bob, hop to move, swing to attack) and a CT turn-order bar. There are 6 original jobs: Squire, Archer, White Mage, Black Mage, Thief and Lancer. Foes are goblin, jelly, wolf, skeleton knight, plus 2 bosses. A storybook world map has 6 regions. Spells show rune circles, a spell-name banner, crystal bursts, screen flashes and bouncing damage numbers. Gore splats bake into the terrain when gore is on. "Party battle (up to 6)" uses Supabase Realtime: host-authoritative, drop-in/drop-out, a 20 s turn timer, then the AI acts so nobody waits. The single-player campaign is kept, and the old saga stays reachable as the "classic" fallback. All names and art are original; there are no Final Fantasy, Square Enix or Ivalice names or assets.
-2. **Original orchestral soundtrack:** map, battle, boss and victory cues, procedural (see Music). Volume and mute are saved per device and sit in the game chrome and in Settings.
-3. **Diablo-style loot:** the item pops out, wobble-flips, shows its name in rarity colour (common, magic, rare, epic, legendary) and makes an original clink. Tapping it wobbles it and snaps it into the bag. There are no chests. Loot icons are original painted art.
-4. **Trophy case** in each room: rare+ drops, boss kills and missions. Visitors tap a trophy to see where and when it was won. It is server-side through the `trophies` table and the `trophy_add` RPC, with RLS following room_decor visit privacy (`room_can_visit`).
-5. **Flow sweep:** partial, see Gaps.
-6. **First-time door intro:** an original synthesized creak, then the door opens on the world drawn from live Town data. It is skippable, plays once per device, and can be replayed from Settings.
-7. **Karaoke YouTube link:** a single "Paste a YouTube link" box. It uses only the official IFrame Player API (modestbranding=1, rel=0); there is no downloading, ripping or audio capture of the video. The song title comes from oEmbed and lyrics come from LRCLIB. Members record their own mic over the embed, and the Stage plays the embed with the takes layered in sync. A UI note explains that lowering the original vocals needs an uploaded instrumental.
+1. **Shardbound camera:**
+   - Rotate the board 90° with a two-finger twist, a swipe, Q/E on desktop or the camera bar. It glides smoothly between angles.
+   - High/low tilt (T) and pinch, wheel or +/− zoom. 0 resets.
+   - Units hidden behind terrain show as silhouettes.
+   - Vanguard gets the same rotation (Q/E or buttons) and wheel/button zoom.
+2. **Premium Shardbound battle FX:**
+   - Every job has its own skills.
+   - Fire, ice, lightning, holy, dark and earth elements. Ice freezes water and lightning chains through it.
+   - Weapon trails, hit sparks, hit-flash and knockback, and crit slow-mo.
+   - Blood follows the gore toggle.
+   - Summon-style cinematics for big skills, plus terrain decals and reactions.
+   - Weather (rain, snow, ash).
+2b. **Kindred Clash battle overhaul:**
+   - Per-type FX: Ember flames, Tide waves and bubbles, Bloom vines and petals, Volt lightning, Stone rock slides, Shade wisps, Plain impact.
+   - Lunge and recoil, hit flash and shake.
+   - Super-effective burst and banner, crit sparks (1 in 12, ×1.5) and a faint animation.
+   - Status effects with visuals: burn, zap, seed, soak.
+   - A battle intro wipe and a victory screen with animated XP bars.
+   - It uses the shared engine for SFX, music and rewards.
+3. **"After the Shattering"**, an original found-family survival story:
+   - Four companions: Aldric Thorne (deserter knight of the Order of the Ninth Gate), Pip Wren (street-kid thief), Maren Ashby (healer from lost Larkhollow) and Bram Holt (gruff blacksmith).
+   - Each has a recruit arc, a side quest and bond levels. Bond 2 unlocks an ability and bond 4 a combo.
+   - Camp dialogue choices.
+   - Food and foraging, injuries that carry between battles, rain, snow and ember-fall hazards, and survive-the-waves battles.
+   - Painted scenes and portraits, ending in a finale against the Hollow Regent.
+4. **Starfall Vanguard:**
+   - Four missions: Ashveil Flats (hives), Saltglass Convoy (escort), Frostline Relay (defend 150 s) and Emberdeep Sabotage (3 pylons, then the Broodqueen boss).
+   - Each mission has its own biome tint and ambience.
+   - A proper mech: enter/exit (X), stomp (G), rocket salvo (R), cannon shells, and smoke, fire and sparks as it takes damage.
+   - New weapons (Hornet SMG, Rail Lance, Arc Caster) and attachments (dot sight, extended mag, compensator, incendiary rounds).
+   - Bigger explosions with debris and dynamic fire, oil gore on robots, and new enemies (spitter, reaver, Broodqueen).
+   - Ambient NPC battles.
+   - All names are original.
+5. **Kindling, a pet companion** (separate from Pets & Kids). It is a Kindred Clash creature hatched and raised in your room:
+   - Stats are hunger, happiness, energy and hygiene. Decay is gentle and never drops below 15.
+   - It grows egg, then baby, then teen, then Radiant or Wild depending on care. Evolution changes its Clash species and moves, and earns titles and trophies.
+   - Mini-games: Berry Catch and Firefly Tap.
+   - It reacts to loot, trophies and visitors, wears cosmetics from your bag, and follows you in Town.
+   - Reminders are optional.
+   - It is saved server-side under room privacy (v051).
 
 ## Added from steering
-- **Shared engine** (js/engine/core.js and extras.js) covers:
-  - art and effects: banner, flash, numbers, runes, crystals, shake and pooled gore gibs
-  - the audio graph and orchestral instruments
-  - SFX
-  - loot rolls and drops, the bag, trophies and rewards (XP)
-  - the game chrome: bag, mute and volume
-  - quality tiers
-  - an FPS watchdog
-  - Settings: gore toggle, quality override, intro replay and sound
-- **Starfall Vanguard** (js/engine/vanguard.js) is an original drop-pod co-op squad shooter:
-  - squads of up to 6, drop-in/drop-out over Realtime
-  - one playable mission, "Ashveil Flats": destroy 3 hive nests in 7:00, then hold the extraction zone for 45 s
-  - escalating waves of insectoid hives and robot columns, with friendly fire ON
-  - NPC ally squads fighting across the map
-  - an over-the-top patriotic tone with our own wording
-  - **Weapons** (invented names, generic archetypes, each with its own synthesized sound and recoil): Ranger Rifle (AR), Breacher Pump (pump shotgun), Hailstorm LMG, Longshot Rifle (sniper), Sunburst Launcher (rocket), Dragonbreath (flamethrower), plus grenades.
-  - **Arrow-code call-ins** (our own codes): Sky Hammer (orbital strike), Thunder Run (strafing run), Watchdog Sentry, Ration Crate (resupply), Bulwark Pack (backpack shield), Titan Frame (mech suit), Second Wind Pod (revive drop pod).
-  - **Effects:** muzzle flash, tracers, shell casings, recoil, screen shake; explosions with fire, smoke, debris and shockwave rings; bug guts and gore baked into persistent ground decals.
-  - **Performance:** particles are pooled and capped by tier, and the cap halves automatically when FPS drops. Decals are baked into one canvas.
-  - It is hooked into loot, trophies and XP.
-  - No Helldivers, Arrowhead or Sony names, terms, logos, assets, music or combo codes are used.
-- **Gore toggle** is per user, ON by default, saved, and applies to both games.
-- **Quality tiers** are detected from pointer type, screen width, the WebGL renderer, deviceMemory and hardwareConcurrency, with a manual override in Settings (Auto / Phone / Desktop).
-  - The desktop tier gives more particles and gore, more NPC squads, a wider layout, a bigger tactics board and a bigger karaoke Stage text.
-  - It adds full keyboard and mouse in Vanguard (WASD, mouse aim and fire, 1–6, G, E or Ctrl + arrows) and an H help overlay.
-  - The simulation, rules, map logic, RNG and netcode don't depend on the tier, so cross-play works. Only the visuals scale.
+- **A. Pixel character creator:**
+  - Adult proportions, a squared head and a defined face.
+  - Hair and facial hair options, plus layered clothing: shirt, jacket, bandana or scarf, belt, pants and boots.
+  - A full-body preview you rotate front, side and back with chevron buttons.
+  - Existing glasses, hats and outfits stay. Old avatars auto-migrate.
+  - Saved in `avatar_v2` (v051) and locally.
+  - The new sprite is used for pixel avatars app-wide, at a sharper scale on the desktop tier.
+- **B. Other apps by FRED:**
+  - Reachable from the main menu (More) and from Settings.
+  - Cards for OVERWATCH, FNF Loadout and Finders Keepers, each marked "Android only for now".
+- **C. DM balcony scene:**
+  - A real walk cycle with arm and leg swing and a true side view.
+  - An idle loop with breathing, blinking and a small weight shift.
+  - An eased approach that stops at a natural conversational distance, with both characters facing each other, and depth sorting.
+  - The message list has a solid themed backing with high-contrast bubbles.
+  - The footer no longer shows on the chat screen.
+- **D. Lantern Crawl revamp:**
+  - A lit dungeon floor view with flickering torches, the foe on the floor and your party as the new pixel characters.
+  - Animated strikes and lunges, hit flash, floating damage numbers, screen shake and heal glows.
+  - A styled colour-coded combat feed.
+  - Diablo-wobble loot drops when a foe falls.
+  - A 20 s turn timer, after which the lantern AI plays your turn.
+  - The save format is unchanged.
+- **E. Card Table (Game Night), play chips only:**
+  - No real money and nothing to buy.
+  - A first-person felt-and-wood table. Seated pixel avatars hold card backs and animate: thinking, peeking, pushing chips, tossing cards, and win/lose reactions.
+  - Your hand is fanned at the bottom, with deal, flip and chip animations.
+  - Games: **Texas Hold'em** (no limit, blinds, side pots), **Spades** (partners, bids, Nil, bags, to 500), **Hearts** (passing left/right/across/none, 2♣ lead, no points on the first trick, hearts must be broken, shoot the moon, to 100), **Blackjack** (6-deck shoe, dealer stands on 17, blackjack pays 3:2, double), **Go Fish**, **Crazy Eights** and **Rummy** (sets and runs, lay off, go out).
+  - Draw and discard piles reshuffle when they run out. In Crazy Eights and Rummy the stock is rebuilt up to 3 times, and then the stall rule ends the hand so it can't loop forever.
+  - Legal-move checks with plain-language hints.
+  - Empty seats are filled by AI wearing your crew's pixel looks. Your own seat is played by AI after 20 s idle.
+- **E2. Fiveline**, an original line-of-five game:
+  - Our own 10×10 board: four free corners, and every non-jack card face appears exactly twice in our own arrangement.
+  - Play a card to drop a chip on a matching space.
+  - Our own **Wildfire** card (claims any open space) and **Snuff** card (removes an opponent chip that isn't in a finished line) replace the jacks, with their own art.
+  - A card with no open space left can be swapped once per turn.
+  - Two lines of five wins (one line with 3 teams). A line can share one chip with an earlier line.
+  - Modes: solo vs AI, teams of 2, 3 teams of 2, and teams of 3.
+  - Chips place with a wobble, and finished lines glow.
+- **Gaps work (G):**
+  - G4: the Shardbound board is bigger and brighter on phones, folded and unfolded.
+  - G3: Shardbound hotkeys (M move, A attack, 1–4 skills, W wait, Q/E turn, T tilt, H help).
+  - G5: YouTube take sync now schedules takes ahead on the audio clock and re-syncs when drift goes over 40 ms (was about 100 ms of polling jitter). Takes stop on pause.
+- **v050b grants hotfix (in repo):** `supabase/migrations/20261211090000_inner_circle_v050b.sql` matches what SIC already applied live. v048 and v049 created tables with RLS policies but no table grants, which caused "permission denied for table family_profiles". It grants to `authenticated` exactly what the policies allow:
+  - family_profiles: select, insert, update, delete
+  - family_posts: select, insert, delete
+  - karaoke_songs: select, insert, update, delete
+  - saga_raids: select
+  - saga_rewards: select
+  - room_decor: select, insert, update, delete
 
-## Music and sound sources and licences
-- **All music is original, composed for 0.5.0** and synthesized live in WebAudio from code (strings, staccato, brass, flute, harp, timpani, cymbal voices). The cues are Map (D major, 3/4), Battle (D minor, 144 bpm), Boss (C minor, 152 bpm) and Victory (B-flat fanfare). No samples, no third-party recordings, no CC0 downloads. Licence: original work © 2026 FRED, all rights reserved.
-- **All sound effects are original and procedural** (WebAudio): loot clink, hits, swings, hops, magic, crystals, heal, bag, door creak, gun voices, explosions and call-in tones. Licence: original © 2026 FRED.
-- **Art:** new sprites, the world map, loot icons and shooter sprites were generated as original images for this build, with no ripped or third-party assets.
-- **External services used at runtime (no assets bundled):** the YouTube IFrame Player API and oEmbed (official embed only) and LRCLIB for lyrics.
+  A scan of v020–v050 found no other table missing grants (notify_outbox is internal on purpose). Safe to run twice. **Do not re-apply live; it's already there.**
 
-## Migration
-supabase/migrations/20261211080000_inner_circle_v050.sql (v049 must be run first; safe to run twice) adds:
-- the `trophies` table with RLS
-- `trophy_can_see()`
-- read and delete policies (direct insert and update are revoked)
-- the `trophy_add()` security-definer RPC (drops must be rare or above, 10 per minute rate limit, 200 kept per member)
-Not applied.
+## Migrations
+1. `20261211090000_inner_circle_v050b.sql`: the grants above (already applied live by SIC).
+2. `20261211180000_inner_circle_v051.sql` runs after v050 and v050b and is safe to run twice:
+   - the `pets` table with RLS: read under room privacy via `trophy_can_see`, owner delete. Writes only go through the security-definer `pet_save(jsonb)` (8 KB cap, stage validation). `pet_get(uuid)`.
+   - `'pet'` added to the trophy kinds.
+   - the `avatar_v2` table: authenticated read, writes only through the security-definer `avatar_v2_save(jsonb)` (1200-character cap).
+   - Explicit GRANTs that match the policies: `pets` select and delete, `avatar_v2` select.
+
+   Not applied. The Card Table runs on-device, so it needs no server tables.
+
+## Music, art and licences
+- No new third-party music or sound. All cues and SFX are original and procedural (WebAudio).
+- All new art is original and was generated for this build: story scenes and portraits, the smith and regent sprites, pet stages, the Broodqueen, Kindling creatures and the wordmark. Card faces, card backs, the felt, the dungeon floor and the Wildfire/Snuff cards are drawn in CSS and canvas.
+- No FFT, Square Enix, Helldivers, Arrowhead, Sony or Sequence names or assets.
+
+## Confirmed app URLs (Other apps by FRED)
+- OVERWATCH: https://qsentyou.github.io/overwatch/ (HTTP 200)
+- FNF Loadout: https://github.com/campfishscore/loadout-fnf/releases/latest (HTTP 200, redirects to v1.6.0)
+- Finders Keepers: no public download page could be confirmed (candidate URLs return 404), so its button is disabled ("Download page coming soon").
 
 ## Tests
 - node --check passes on all JS.
-- Headless Chrome at 360, 880 and 1280 px in demo mode covered the saga map, battle, spell, loot, bag, settings, intro, trophy case (mine, pop-up and visit), the YouTube box and song page, and Vanguard (drop, fire, call-in, orbital strike, gore and help).
-- Results: 0 page errors and no sideways scroll at every size.
+- Card Table rules tests (`node tests/cards.test.js`): **24/24 pass**:
+  - core 2/2, Hold'em 5/5, Blackjack 3/3, Crazy Eights 2/2, Go Fish 2/2, Fiveline 4/4, Hearts 2/2, Spades 2/2, Rummy 2/2
+  - they cover hundreds of random AI games per game: card conservation, legal moves only, turn order, scoring and win detection
+- Headless Chrome in demo mode at cover (360), inner (880) and desk (1280): camera, FX, Kindred Clash, story, Vanguard missions, pet, wordmark/other apps, creator, DM scene, Lantern Crawl and Card Table. Results: 0 page errors.
 
-## Known gaps (honest)
-- **Item 5 flow sweep is incomplete.** Only the new 0.5.0 screens were swept (every button there works). Older screens were not audited end to end.
-- **Engine port is incomplete.** Shardbound and Vanguard run on the shared engine. The older games (Raid, Idle Karaoke, Luna Game Night and the other existing mini-games) were **not ported**: there wasn't time in this build without risking a working build. They still use their own code. The next build should port them one at a time.
-- **Vanguard has 1 mission only.** More missions, more biomes and a proper mech model are next. Its co-op is untested with real multiple devices; only demo mode was tested.
-- **Shardbound co-op is untested** with real multiple devices.
-- **Desktop tier is partial.** There's no side-by-side chat, Town and room multi-panel layout yet (only a wider main column). Tactics has no hotkeys or help overlay yet. Higher-resolution art variants are not built; the same art is scaled up.
-- **The trophy server path is untested live** because the migration has not been run. Demo mode stores trophies locally.
-- **The tactics board looks a bit small and dark on phones.**
-- **YouTube karaoke:** the sync of layered takes is by polling the player time, so drift of about 100 ms is possible. Lyric matching depends on the video title.
+## Gaps (honest list)
+- **Card Table online play:** tables are single-device for now: you plus AI seats, styled as your crew. Online drop-in/drop-out for up to 6 real players over the shared lobby is not built yet, so no server tables were added.
+- **Lantern Crawl:** it got its own animated dungeon view rather than a full port onto the tactics engine. The 20 s AI takeover runs on the idle player's own device, because the server only accepts a move from the player whose turn it is.
+- **G1 app-wide flow sweep:** only the new and changed screens were swept this build.
+- **G2:** Raid, Idle Karaoke, Luna Game Night and the older mini-games haven't been ported onto the shared engine yet.
+- **G3:** the desktop side-by-side chat, Town and room layout is not done. The hotkeys and the sharper desktop sprite tier are done.
+- **G6:** room backdrops were not repainted (image generation failed this run).
+- **G7:** no melody line in the karaoke pitch guide. YouTube audio can't be read through the official player, so there is nothing to extract.
+- The G5 sync was tested without a live YouTube video.
+- The Town map still uses its own world sprites. The new pixel characters are used in avatars, rooms, the DM scene, Lantern Crawl and the Card Table.
+- Vanguard rotation uses buttons and Q/E, not twist/pinch, because two fingers already drive move and aim.
+- The story save is on-device only.
+- Kindred Clash duels animate only your own move. The engine port is partial.
+- `avatar_v2` is readable by any signed-in member, the same as `pixel_avatars`.
+- Co-op and the migrations have not been tested against the live backend.

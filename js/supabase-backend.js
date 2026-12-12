@@ -9,8 +9,8 @@
   const T = {
     members: { table: 'members', from: r => ({ id: r.id, name: r.name, handle: r.handle, role: r.role, status: r.status, bio: r.bio, mood: r.mood, accent: r.accent, avatar: r.avatar || undefined, socials: r.socials || {}, star: [r.star_x, r.star_y], cover: !!r.cover, keepCover: !!r.keep_cover }) },
     albums: { table: 'albums', order: 'created_at', asc: true, from: r => ({ id: r.id, name: r.name }), ins: i => ({ id: i.id, name: i.name }) },
-    photos: { table: 'photos', from: r => ({ id: r.id, album: r.album, by: r.author, blob: r.blob, thumb: r.thumb, w: r.w, h: r.h, caption: r.caption, tags: r.tags || [], reactions: r.reactions || {}, comments: r.comments || [], fav: r.fav || [], at: ms(r.created_at) }),
-      ins: i => ({ id: i.id, album: i.album, blob: i.blob, thumb: i.thumb, w: i.w, h: i.h, caption: i.caption || '', tags: i.tags || [] }), own: ['caption', 'album'], ownerKey: 'by' },
+    photos: { table: 'photos', from: r => ({ id: r.id, album: r.album, by: r.author, blob: r.blob, thumb: r.thumb, w: r.w, h: r.h, caption: r.caption, tags: r.tags || [], reactions: r.reactions || {}, comments: r.comments || [], fav: r.fav || [], at: ms(r.created_at), main: r.on_main_wall !== false }),
+      ins: i => ({ id: i.id, album: i.album, blob: i.blob, thumb: i.thumb, w: i.w, h: i.h, caption: i.caption || '', tags: i.tags || [], on_main_wall: !!i.main }), own: ['caption', 'album', 'main'], col: { main: 'on_main_wall' }, ownerKey: 'by' },
     posts: { table: 'posts', from: r => ({ id: r.id, by: r.author, at: ms(r.created_at), text: r.text, link: r.link, photos: r.photos || [], video: r.video, tags: r.tags || [], reactions: r.reactions || {}, comments: r.comments || [] }),
       ins: i => ({ id: i.id, text: i.text || '', link: i.link || '', photos: i.photos || [], video: i.video || null, tags: i.tags || [] }), own: [], ownerKey: 'by' },
     chat: { table: 'chat', from: r => ({ id: r.id, by: r.author, text: r.text, at: ms(r.created_at) }), ins: i => ({ id: i.id, text: i.text }), own: [], ownerKey: 'by' },
