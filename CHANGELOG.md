@@ -2,6 +2,11 @@
 
 Built on live main b56d51c (v050 applied). Status: **built, tested in demo mode, NOT pushed, NOT published, migrations NOT run.**
 
+## G1 flow sweep, increment 3 (on f362870)
+- **Root back-press exit prompt rechecked:** with repeated Back presses it shows "Leave The Inner Circle?" on the first Back from a fresh Chart. The earlier "chartBack:false" was the sweep's own check pressing Back only once after visiting other screens, when Back correctly returns to the previous screen first. Not broken, no change.
+- **Second-level screens at 360 px (qa/sweep3.mjs, qa/sweep3.json):** 175 taps over 14 screens: My Photo Wall, New journal entry, Messages, Idle Karaoke, Starfall Vanguard, Shardbound, Card Table, Kingsfall vs Bot, Depth Charge vs Bot, Kindred Clash starter pick, Other apps by FRED, My Profile, Pets & Kids, Constellations. 0 page errors, no sideways scroll. No real dead controls: the 40 flagged were false positives (native dropdowns, Depth Charge water cells during fleet placement, and controls hidden behind a game's title screen, which the sweep did not dismiss). Two flagged "footer covered" readings on Shardbound and the Kindred starter pick are the title-screen canvas, not the footer.
+- Left: second-level screens Saga Drop-in Raid and admin/duel chips were not reached; menus past the first screen for Karaoke, Vanguard, Shardbound, Kindred Clash and Card Table (not attempted this increment); live-backend paths.
+
 ## G1 flow sweep, increment 2 (on c960421)
 - **(a) Intermittent "reading 'style' of null":** traced to the raid screen's delayed repaint. Pressing Skill schedules a repaint 3 seconds later, which ran on the raid's elements after leaving the raid. The repaint now returns early when the raid is no longer on screen (js/v048.js). No new error appeared in the rerun of the sweep pass, and the Skill-then-leave check was clean.
 - **(b) Second-level sweep, partial:** the pass reran at 360 px (qa/sweep2.mjs, qa/sweep2.json) and again hit its time limit after the four chart second-level screens (Town and profiles). No new dead controls, errors, or sideways scroll were found there. The standalone games' menus past their first screen were attempted with a separate script, which crashed on a detached frame and produced no results.
