@@ -1,0 +1,38 @@
+// 0.5.1 Drop-in Raid standalone polish (G2 port 1): title screen, original theme, settings, how-to, saved record,
+// animated backdrop and characters, plain red X, no title bar. Wraps V.raid; raid logic and server data are untouched.
+(function () {
+  'use strict';
+  var SB = IC.sbTitle, V = IC.V; if (!SB || !V || !V.raid) return;
+  var E = IC.engine, esc = IC.ui.esc, raid0 = V.raid;
+  var CH = [[40, 47, 52, 55], [38, 45, 50, 54], [36, 43, 48, 52], [38, 45, 50, 57]];
+  var get = function (k, d) { try { var v = JSON.parse(localStorage.getItem('ic.v1.' + k)); return v == null ? d : v; } catch (e) { return d; } }, put = function (k, v) { try { localStorage.setItem('ic.v1.' + k, JSON.stringify(v)); } catch (e) { } };
+  var snd = function (n) { try { if (!(IC.kcSfx && IC.kcSfx('kc:' + n))) E.sfx('tap'); } catch (e) { } };
+  function rec() { return Object.assign({ wins: 0, best: 0, runs: 0 }, get('rd.rec', {})); }
+  function how() { IC.ui.modal('<div class="sb-how"><h2>How to Play</h2><h3>Drop in, drop out</h3><p>Jump into the raid any time and leave whenever. There are no turns and nobody waits. Up to six heroes share one boss.</p><h3>Your moves</h3><p><b>Strike</b> hits and builds your combo. <b>Class skill</b> hits harder, with a 3 second cooldown. <b>Burst</b> unlocks at 3 combo and spends it all for a huge hit.</p><h3>Rewards</h3><p>Beat the boss for loot of four rarities, XP and avatar gear. Daily quests pay bonus XP. Your progress saves on this device and, when connected, in the shared raid.</p></div>'); }
+  function settings() { var v = E.vol(), s = get('rd.set', { title: true });
+    IC.ui.modal('<div class="sb-set"><h2>Settings</h2><label>Music <input type="range" min="0" max="1" step="0.05" id="rdmu" value="' + v.music + '"></label><label>Sound effects <input type="range" min="0" max="1" step="0.05" id="rdsf" value="' + v.sfx + '"></label><label class="sb-chk"><input type="checkbox" id="rdmt"' + (v.mute ? ' checked' : '') + '> Mute everything</label><label class="sb-chk"><input type="checkbox" id="rdti"' + (s.title !== false ? ' checked' : '') + '> Show the title screen</label></div>');
+    var md = document.querySelector('.ov .sb-set');
+    md.querySelector('#rdmu').oninput = function (e) { put('vmusic', +e.target.value); }; md.querySelector('#rdsf').oninput = function (e) { put('vsfx', +e.target.value); }; md.querySelector('#rdmt').onchange = function (e) { put('vmute', e.target.checked); };
+    md.querySelector('#rdti').onchange = function (e) { put('rd.set', { title: e.target.checked }); }; }
+  function title(main, boss, pct, go) { var r = rec(), host = document.createElement('div'); host.className = 'sb-title rd-title';
+    host.innerHTML = '<canvas class="sb-cv" aria-hidden="true"></canvas><button class="rd-x" aria-label="Close">✕</button><div class="sb-logo"><small>Up to six heroes. One boss.</small><h1>DROP-IN</h1><span>RAID</span></div><div class="sb-menu" role="menu"><button class="sb-b" data-m="go" role="menuitem">' + (r.runs ? 'Rejoin the Raid' : 'Join the Raid') + '<small>' + esc(boss) + ' · ' + pct + '% health left</small></button><button class="sb-b" data-m="q" role="menuitem">Quests and Rewards<small>' + r.wins + ' boss' + (r.wins === 1 ? '' : 'es') + ' felled · best ' + r.best.toLocaleString() + ' damage</small></button><button class="sb-b" data-m="how" role="menuitem">How to Play</button><button class="sb-b" data-m="set" role="menuitem">Settings</button></div><p class="sb-foot">Your progress saves automatically on this device.</p>';
+    document.body.appendChild(host); SB.scene(host.querySelector('.sb-cv'), 'title', { pal: ['#1a0a0c', '#4a1a14', '#ff8a3a'], weather: 'embers' }); if (SB.vol() > 0) SB.musicStart(CH, .5);
+    var leave = function (then) { try { SB.musicStop(); } catch (e) { } host.classList.add('out'); setTimeout(function () { host.remove(); then && then(); }, 450); };
+    host.querySelector('.rd-x').onclick = function () { leave(function () { IC.go('saga'); }); };
+    host.querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { snd('Plain'); var m = b.dataset.m; if (m === 'go') leave(go); else if (m === 'q') leave(function () { go(); var c = main.querySelector('.rd-meta'); c && c.scrollIntoView({ behavior: 'smooth' }); }); else if (m === 'how') how(); else settings(); }; }); }
+  function polish(main) { var v = main.querySelector('.view.raid'), st = v && v.querySelector('.raidstage'); if (!v || !st) return; v.classList.add('rd-pol');
+    var boss = (st.querySelector('.rbname') || {}).textContent || 'The Boss', serp = /Serpent/i.test(boss);
+    // no title bar: the red X replaces the back row, heading and intro; the intro text lives in How to Play
+    var x = document.createElement('button'); x.className = 'rd-x rd-xin'; x.setAttribute('aria-label', 'Close'); x.textContent = '✕'; x.onclick = function () { try { SB.musicStop(); } catch (e) { } IC.go('saga'); }; v.insertBefore(x, v.firstChild);
+    var meta = document.createElement('div'); meta.className = 'rd-meta'; var cards = v.querySelectorAll('.card'); cards.forEach(function (c) { meta.appendChild(c); }); var ft = v.querySelector('.foot,footer,.ftr'); v.insertBefore(meta, ft || null);
+    var back = document.createElement('canvas'), amb = document.createElement('canvas'); back.className = 'rd-back'; amb.className = 'rd-amb'; back.setAttribute('aria-hidden', 'true'); amb.setAttribute('aria-hidden', 'true'); st.insertBefore(back, st.firstChild); st.appendChild(amb);
+    SB.scene(back, 'title', { pal: serp ? ['#0a0a22', '#2a1a52', '#9a7aff'] : ['#1a0a0c', '#4a1a14', '#ff8a3a'], weather: 'none' }); SB.scene(amb, 'battle', { weather: serp ? 'snow' : 'embers' });
+    var bs = st.querySelector('.rboss'), t = setInterval(function () { if (!st.isConnected) return clearInterval(t); if (!bs) return; bs.classList.add('rd-roar'); st.classList.add('rd-flash'); st.querySelectorAll('.rpm').forEach(function (p) { p.classList.add('rd-hurt'); }); setTimeout(function () { bs.classList.remove('rd-roar'); st.classList.remove('rd-flash'); st.querySelectorAll('.rpm').forEach(function (p) { p.classList.remove('rd-hurt'); }); }, 650); }, 4200);
+    v.querySelectorAll('.rb').forEach(function (b) { b.addEventListener('click', function () { var a = b.dataset.a; snd(a === 'burst' ? 'Ember' : a === 'skill' ? 'Volt' : 'Plain'); var h = st.querySelector('.rpm img'); if (h) { h.classList.remove('rd-atk'); void h.offsetWidth; h.classList.add('rd-atk'); } st.classList.remove('rd-shake'); void st.offsetWidth; st.classList.add('rd-shake'); }); });
+    // saved record: count felled bosses and best single-visit damage
+    var mo = new MutationObserver(function () { if (!document.body.contains(v)) return mo.disconnect(); var o = document.querySelector('.ov .md h2'); if (o && /falls!/.test(o.textContent) && !o.dataset.rd) { o.dataset.rd = 1; var r = rec(); r.wins++; var q = get('sagaq', {}); r.best = Math.max(r.best, q.dmg || 0); r.runs++; put('rd.rec', r); snd('crit'); } }); mo.observe(document.body, { childList: true, subtree: true });
+    return { boss: boss }; }
+  var shown = false;
+  V.raid = async function (main) { await raid0(main); try { var v = main.querySelector('.view.raid'); if (!v || v.dataset.rdp) return; v.dataset.rdp = 1; var info = polish(main); if (!info) return; var hp = v.querySelector('.rhp b'), pct = 100; try { var m = (hp.textContent || '').replace(/,/g, '').match(/(\d+)\s*\/\s*(\d+)/); if (m) pct = Math.max(1, Math.round(100 * m[1] / m[2])); } catch (e) { }
+    var showT = get('rd.set', {}).title !== false; if (showT) { v.classList.add('rd-hold'); title(main, info.boss, pct, function () { v.classList.remove('rd-hold'); }); } var r0 = rec(); r0.runs++; put('rd.rec', r0); } catch (e) { } };
+})();

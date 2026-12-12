@@ -348,3 +348,19 @@ body[data-tier=desktop] .sv-btns{display:none}
 .kc-props{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}.kc-cine{min-height:380px}
 .kc-cine.evo{justify-content:flex-start;padding-top:150px}.kc-cimg.evo.to{top:150px;left:calc(50% - 75px)}.kc-cine.evo h2{margin-top:10px}
 .kc-trn-t{text-align:center;color:#e8c46a;font-weight:800;font-size:13px;letter-spacing:1px;margin:2px 0 6px;position:relative;z-index:2;text-shadow:0 1px 3px #000}
+/* 0.5.1 Drop-in Raid polish */
+.rd-pol{position:relative;padding-top:6px}.rd-pol>.row,.rd-pol>h1,.rd-pol>p.sm{display:none}
+.rd-x{position:absolute;top:6px;right:8px;z-index:60;background:none;border:0;color:#e0473a;font-size:28px;line-height:1;cursor:pointer;padding:4px 8px}
+.rd-title .rd-x{position:fixed;top:10px;right:12px;z-index:5}
+.rd-title .sb-foot{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:12px;opacity:.8}
+.rd-pol .raidstage{position:relative;isolation:isolate;border-radius:14px;overflow:hidden;min-height:320px;margin-top:30px}
+.rd-pol .raidstage>*{position:relative;z-index:1}.rd-pol .raidstage>.rd-back{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}.rd-pol .raidstage>.rd-amb{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.rd-pol .rboss{animation:rdIdle 3s ease-in-out infinite;transform-origin:50% 90%}@keyframes rdIdle{50%{transform:translateY(-6px) scale(1.02,.985)}}
+.rd-pol .rboss.rd-roar{animation:rdRoar .65s ease-out}@keyframes rdRoar{25%{transform:scale(1.14) translateY(10px);filter:brightness(1.6)}100%{transform:none}}
+.rd-pol .raidstage.rd-flash::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,rgba(255,60,30,.38));z-index:4;pointer-events:none;animation:rdFl .65s ease-out}@keyframes rdFl{from{opacity:1}to{opacity:0}}
+.rd-pol .rpm img{animation:rdBob 1.8s ease-in-out infinite}.rd-pol .rpm:nth-child(2n) img{animation-delay:.5s}@keyframes rdBob{50%{transform:translateY(-3px)}}
+.rd-pol .rpm.rd-hurt img{animation:rdHurt .5s}@keyframes rdHurt{30%{transform:translate(-6px,2px);filter:brightness(2) saturate(.3)}}
+.rd-pol .rpm img.rd-atk{animation:rdAtk .35s ease-out}@keyframes rdAtk{40%{transform:translate(10px,-6px) scale(1.2)}}
+.rd-pol .raidstage.rd-shake{animation:rdSh .22s}@keyframes rdSh{25%{transform:translate(3px,-2px)}75%{transform:translate(-3px,2px)}}
+.rd-pol.rd-hold .raidstage,.rd-pol.rd-hold .rbtns{visibility:hidden}
+.rd-pol .rd-meta{margin-top:12px;display:grid;gap:8px}

@@ -2,6 +2,15 @@
 
 Built on live main b56d51c (v050 applied). Status: **built, tested in demo mode, NOT pushed, NOT published, migrations NOT run.**
 
+## G2 port 1: Drop-in Raid polish (on 9400e5c)
+New js/v051rd.js wraps the Saga Drop-in Raid on the shared polish engine (the same title/music/scene kit as Shardbound, Vanguard, Kindred Clash and Lantern Crawl). Raid logic, server calls (saga_raid_open, saga_hit, realtime) and saved data are untouched; no migration.
+- **Title screen** with original minor-key theme, Join/Rejoin, Quests and Rewards, How to Play and Settings (music, effects, mute, show-title toggle). Saved record (bosses felled, best damage, visits) in ic.v1.rd.rec, a new local key.
+- **Animated backdrop** (boss-themed sky and drifting weather) and animated characters: boss idle breathe and a periodic roar with a red vignette, party idle bob, hurt flinch, hero strike lunge, stage shake on hits, per-move SFX (reusing the Kindred Clash sound kit).
+- **Plain red X** at the top right replaces the back row, heading and intro text (intro now in How to Play). The FRED footer sits below the gameplay area and the quest and reward cards.
+- Checked at 360 px and 880 px: no sideways scroll, no title bar, footer below the buttons. The earlier "reading 'style' of null" guard still holds (Skill then leave: 0 errors after the delayed repaint).
+- Second-level screen: Saga, Drop-in raid, opens the new title then the raid.
+- Left: hand-drawn raid arena props, a dedicated victory cinematic (still the existing loot modal), per-boss music variants, a Fold-fold-posture layout pass beyond 360 and 880 px, and a live-backend run.
+
 ## G1 flow sweep, increment 4 (on 3c554b1)
 Scope: game menus past the title screen, plus the Saga Drop-in Raid. Duel screens skipped per the scope change.
 - **Game menus at 360 px (qa/sweep4.mjs, qa/sweep4.json):** each title screen was dismissed first, then every visible control was tapped and the screen reopened for the next tap. Karaoke 16, Vanguard 29, Shardbound 28, Kindred Clash 20, Card Table 9 controls. 0 page errors, no sideways scroll, every modal that opened had its red X.
