@@ -90,3 +90,5 @@ body[data-tier=desktop] .sv-btns{display:none}
 
 /* desktop tier: wide multi-panel app layout + bigger game canvases (visuals only) */
 @media (min-width:1200px){body[data-tier=desktop] #main{max-width:1400px}body[data-tier=desktop] .tac-field canvas{max-width:900px}body[data-tier=desktop] .k9-lyrics{height:min(62vh,640px)}body[data-tier=desktop] .k9-st{font-size:34px}}
+/* 0.5.1 camera */
+.tac-field{position:relative}.tac-cam{position:absolute;left:8px;top:8px;display:flex;gap:6px;z-index:3}.tac-cam button{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,216,120,.35);background:rgba(12,16,30,.72);color:#ffe7a8;display:grid;place-items:center;padding:0;backdrop-filter:blur(4px);cursor:pointer}.tac-cam button:active{transform:scale(.92)}.tac-camhint{margin:4px 2px 0}.sv-cam{top:auto;bottom:56px;left:8px}
