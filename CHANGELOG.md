@@ -90,6 +90,17 @@ The wax seal plus the "Inner Circle" script in red #7D1415 with a faint golden o
   - Two lines of five wins (one line with 3 teams). A line can share one chip with an earlier line.
   - Modes: solo vs AI, teams of 2, 3 teams of 2, and teams of 3.
   - Chips place with a wobble, and finished lines glow.
+- **P1. Personal Photo Walls:**
+  - Every member has their own Photo Wall with all of their photos. It opens from their profile ("Photo Wall"), from their room, or from "My wall" on Photos.
+  - The shared **Main Wall** shows only photos their owner chose to display there.
+  - A "Display new uploads on the main wall" toggle sits at upload and is remembered.
+  - Every one of your photos has an "On main wall / My wall only" toggle, so you can pull an item back off at any time.
+  - Existing photos stay on the main wall (v051 adds `on_main_wall` with default true for existing rows). New uploads default to your own wall.
+- **P2. The Paper Stand in Town:**
+  - A newsstand staffed by a pixel paper boy in the new character style. He waves, shouts "Extra!" and hands over the paper when tapped.
+  - Tapping the stand opens **The Circle Courier**, a newspaper-styled feed (masthead, edition number, lead story, columns) with a paper-unfold animation.
+  - It covers the latest public activity: posts, main-wall photos, joins, trophies, karaoke and Card Table results. Tap a story to go there.
+  - A NEW / "Fresh edition" badge shows when there's activity you haven't read. The Courier is also linked at the top of Feed.
 - **Gaps work (G):**
   - G4: the Shardbound board is bigger and brighter on phones, folded and unfolded.
   - G3: Shardbound hotkeys (M move, A attack, 1–4 skills, W wait, Q/E turn, T tilt, H help).
@@ -111,6 +122,7 @@ The wax seal plus the "Inner Circle" script in red #7D1415 with a faint golden o
    - `'pet'` added to the trophy kinds.
    - the `avatar_v2` table: authenticated read, writes only through the security-definer `avatar_v2_save(jsonb)` (1200-character cap).
    - Explicit GRANTs that match the policies: `pets` select and delete, `avatar_v2` select.
+   - P1: `photos.on_main_wall` (added with default true so existing photos stay on the main wall, then default false for new rows), two indexes, and `grant insert (on_main_wall), update (on_main_wall)` to authenticated, matching photos_insert and photos_update.
 
    Not applied. The Card Table runs on-device, so it needs no server tables.
 
@@ -129,20 +141,24 @@ The wax seal plus the "Inner Circle" script in red #7D1415 with a faint golden o
 - Card Table rules tests (`node tests/cards.test.js`): **24/24 pass**:
   - core 2/2, Hold'em 5/5, Blackjack 3/3, Crazy Eights 2/2, Go Fish 2/2, Fiveline 4/4, Hearts 2/2, Spades 2/2, Rummy 2/2
   - they cover hundreds of random AI games per game: card conservation, legal moves only, turn order, scoring and win detection
-- Headless Chrome in demo mode at cover (360), inner (880) and desk (1280): camera, FX, Kindred Clash, story, Vanguard missions, pet, wordmark/other apps, creator, DM scene, Lantern Crawl and Card Table. Results: 0 page errors.
+- Headless Chrome in demo mode at cover (360), inner (880) and desk (1280): camera, FX, Kindred Clash, story, Vanguard missions, pet, wordmark/other apps, creator, DM scene, Lantern Crawl, Card Table, Photo Walls and the Paper Stand/Courier. Results: 0 page errors.
+
+## Deferred to 0.5.2
+- G1: the flow sweep beyond the screens touched in 0.5.1.
+- G2: porting Raid, Idle Karaoke, Luna Game Night and the older mini-games onto the shared engine.
+- G3: desktop side-by-side panels and higher-res art tiers. Shardbound hotkeys shipped.
+- G6: repainting the room backdrops.
+- G7: a melody line in the karaoke pitch guide. YouTube audio can't be read through the official player, so this needs another source.
 
 ## Gaps (honest list)
 - **Card Table online play:** tables are single-device for now: you plus AI seats, styled as your crew. Online drop-in/drop-out for up to 6 real players over the shared lobby is not built yet, so no server tables were added.
 - **Lantern Crawl:** it got its own animated dungeon view rather than a full port onto the tactics engine. The 20 s AI takeover runs on the idle player's own device, because the server only accepts a move from the player whose turn it is.
-- **G1 app-wide flow sweep:** only the new and changed screens were swept this build.
-- **G2:** Raid, Idle Karaoke, Luna Game Night and the older mini-games haven't been ported onto the shared engine yet.
-- **G3:** the desktop side-by-side chat, Town and room layout is not done. The hotkeys and the sharper desktop sprite tier are done.
-- **G6:** room backdrops were not repainted (image generation failed this run).
-- **G7:** no melody line in the karaoke pitch guide. YouTube audio can't be read through the official player, so there is nothing to extract.
 - The G5 sync was tested without a live YouTube video.
 - The Town map still uses its own world sprites. The new pixel characters are used in avatars, rooms, the DM scene, Lantern Crawl and the Card Table.
 - Vanguard rotation uses buttons and Q/E, not twist/pinch, because two fingers already drive move and aim.
 - The story save is on-device only.
 - Kindred Clash duels animate only your own move. The engine port is partial.
 - `avatar_v2` is readable by any signed-in member, the same as `pixel_avatars`.
+- Photo Walls hold photos only. Video uploads aren't supported by Photos yet, so videos stay in Feed posts.
+- The Courier reads what the app already loads (posts, photos, members, on-device trophies and Card Table stats). Online game results from other members aren't in it yet.
 - Co-op and the migrations have not been tested against the live backend.
