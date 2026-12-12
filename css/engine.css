@@ -172,3 +172,11 @@ body[data-tier=desktop] .sv-btns{display:none}
 .cc-opts{display:grid;gap:8px;max-height:46vh;overflow:auto;padding-right:4px}.cc-row{display:grid;gap:4px}.cc-l{font:700 12px/1 system-ui;color:#cfd6e8}.cc-ch{display:flex;flex-wrap:wrap;gap:5px}.cc-ch .chip{text-transform:capitalize}
 .cc-sw{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.2);cursor:pointer}.cc-sw.on{border-color:#ffd84a;box-shadow:0 0 0 2px rgba(255,216,74,.35)}
 @media (min-width:900px){.cc{grid-template-columns:auto 1fr}.cc-opts{max-height:60vh}}
+/* 0.5.1 C: DM scene + chat backing */
+.cvstage.cv2on{position:relative}.cv2{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.cvstage.cv2on .cvp{position:absolute!important;right:auto!important;bottom:6px;width:120px;transform:none!important;animation:none!important;z-index:4}
+.cvstage.cv2on .cvp .cvspr,.cvstage.cv2on .cvp .cvpic,.cvstage.cv2on .cvp .cvshadow{visibility:hidden}
+.cvstage.cv2on .cvp .cvb{z-index:6}
+.dmv #ms{background:linear-gradient(180deg,#121a33 0%,#0c1226 100%)!important;border:1px solid rgba(255,214,140,.16);border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 8px 24px rgba(0,0,0,.35);padding:10px 8px;isolation:isolate}
+.dmv #ms .dmsg:not(.me) .bub{background:#1f2a4a!important;color:#f3f1ea!important;border:1px solid rgba(255,255,255,.08)}
+.dmv #ms .dmsg.me .bub{background:linear-gradient(180deg,#8d1b1d,#6e1416)!important;color:#fff!important}
