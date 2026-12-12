@@ -83,7 +83,7 @@
   };
   // ---------------- effects layer: banners, flashes, bouncing numbers, rune circles, crystal bursts ----------------
   E.fx = {
-    banner: function (root, text, kind) { var b = document.createElement('div'); b.className = 'en-banner ' + (kind || ''); b.innerHTML = '<span>' + IC.ui.esc(text) + '</span>'; root.appendChild(b); setTimeout(function () { b.remove(); }, 1500); },
+    banner: function (root, text, kind) { root.querySelectorAll('.en-banner').forEach(function (o) { o.remove(); }); var b = document.createElement('div'); b.className = 'en-banner ' + (kind || ''); b.innerHTML = '<span>' + IC.ui.esc(text) + '</span>'; root.appendChild(b); setTimeout(function () { b.remove(); }, 1500); },
     flash: function (root, color) { var f = document.createElement('div'); f.className = 'en-flash'; f.style.background = color || '#fff'; root.appendChild(f); setTimeout(function () { f.remove(); }, 450); },
     num: function (root, x, y, txt, kind) { var n = document.createElement('div'); n.className = 'en-num ' + (kind || ''); n.textContent = txt; n.style.left = x + 'px'; n.style.top = y + 'px'; root.appendChild(n); setTimeout(function () { n.remove(); }, 1300); },
     runes: function (root, x, y, color) { var r = document.createElement('div'); r.className = 'en-rune'; r.style.left = x + 'px'; r.style.top = y + 'px'; r.style.setProperty('--c', color || '#7fd8ff');

@@ -71,3 +71,22 @@
 .yt-frame{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;border:2px solid #c9a227;box-shadow:0 0 0 4px rgba(255,95,162,.25),0 10px 30px rgba(0,0,0,.5);background:#000;margin:6px 0}.yt-frame iframe,.yt-frame #ytp{position:absolute;inset:0;width:100%;height:100%}
 .yt-now{text-align:center;min-height:10px}
 
+
+/* 0.5.0 Starfall Vanguard */
+.sv-wrap{position:relative;border-radius:16px;overflow:hidden;background:#1a0f0a;box-shadow:inset 0 0 50px rgba(0,0,0,.7);touch-action:none;user-select:none}
+.sv-wrap canvas{display:block;width:100%}.sv-fx{position:absolute;inset:0;pointer-events:none}.sv-fx .en-loot{pointer-events:auto}
+.sv-hud{position:absolute;left:8px;right:8px;top:8px;display:flex;flex-direction:column;gap:4px;pointer-events:none;text-shadow:0 1px 2px #000}
+.sv-obj{display:flex;justify-content:space-between;gap:8px;padding:4px 10px;border-radius:10px;background:rgba(8,14,30,.6);border-left:3px solid #4fd1ff;font-size:13px}.sv-obj span{font-variant-numeric:tabular-nums;color:#ffd84a;font-weight:800}
+.sv-stat{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px}.sv-hp{width:120px;height:8px;border-radius:4px;background:rgba(0,0,0,.6);overflow:hidden}.sv-hp i{display:block;height:100%;background:linear-gradient(90deg,#3fd47a,#b6ff6a)}.sv-w{color:#e8f4ff}
+.sv-btns{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}.sv-b{padding:9px 12px;border-radius:12px;border:1px solid rgba(160,220,255,.4);background:rgba(10,20,40,.7);color:#e8f4ff;font-weight:700;font-size:12px}.sv-b.hot{border-color:#ffd84a;color:#ffd84a}
+.sv-combo{position:absolute;left:8px;right:8px;bottom:52px;padding:10px;border-radius:14px;background:rgba(6,10,24,.88);border:1px solid rgba(79,209,255,.4)}
+.sv-x{position:absolute;top:4px;right:6px;background:none;border:0;color:#ff3b3b;font-size:18px;width:28px;height:28px;padding:0;cursor:pointer}
+.sv-clist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px;margin-right:24px}.sv-ci{display:flex;flex-direction:column;padding:4px 6px;border-radius:8px;background:rgba(255,255,255,.04);font-size:11px}.sv-ci.on{background:rgba(79,209,255,.18)}.sv-ci.cd{opacity:.45}.sv-ci span i{font-style:normal;margin-right:2px;color:#9fb3c8}.sv-ci span i.hit{color:#ffd84a}.sv-ci em{font-style:normal;color:#ff9a9a}
+.sv-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.sv-pad button{height:46px;border-radius:12px;border:1px solid rgba(255,216,74,.5);background:rgba(255,216,74,.1);color:#ffd84a;font-size:20px}
+.sv-end{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.55)}.sv-endc{text-align:center;padding:16px;border-radius:16px;background:rgba(10,16,32,.92);border:1px solid #c9a227}
+.sv-help .sv-hrow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06)}.sv-help .sv-hrow .xs{grid-column:1/-1}.sv-code{color:#ffd84a;letter-spacing:.1em}
+.sv-tile{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0;color:inherit;text-align:left;background:linear-gradient(120deg,rgba(30,60,120,.5),rgba(120,40,20,.4))!important}.sv-tile img{width:44px;height:44px;object-fit:contain}.sv-tile div{flex:1}
+body[data-tier=desktop] .sv-btns{display:none}
+
+/* desktop tier: wide multi-panel app layout + bigger game canvases (visuals only) */
+@media (min-width:1200px){body[data-tier=desktop] #main{max-width:1400px}body[data-tier=desktop] .tac-field canvas{max-width:900px}body[data-tier=desktop] .k9-lyrics{height:min(62vh,640px)}body[data-tier=desktop] .k9-st{font-size:34px}}
