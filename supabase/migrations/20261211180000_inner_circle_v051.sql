@@ -17,6 +17,7 @@ create policy pet_read on public.pets for select using (member = auth.uid() or p
 drop policy if exists pet_delete on public.pets;
 create policy pet_delete on public.pets for delete using (member = auth.uid());
 revoke insert, update on public.pets from anon, authenticated;
+grant select, delete on public.pets to authenticated; -- matches pet_read / pet_delete; writes only via pet_save
 
 create or replace function public.pet_save(p_data jsonb) returns void
 language plpgsql security definer set search_path = public as $$
@@ -54,6 +55,7 @@ alter table public.avatar_v2 enable row level security;
 drop policy if exists avatar_v2_read on public.avatar_v2;
 create policy avatar_v2_read on public.avatar_v2 for select to authenticated using (true);
 revoke insert, update, delete on public.avatar_v2 from anon, authenticated;
+grant select on public.avatar_v2 to authenticated; -- matches avatar_v2_read; writes only via avatar_v2_save
 create or replace function public.avatar_v2_save(p_spec jsonb) returns void
 language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid();
