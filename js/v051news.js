@@ -38,7 +38,7 @@
     var close = function () { ov.remove(); }; ov.querySelector('.cou-x').onclick = close; ov.onclick = function (e) { if (e.target === ov) close(); };
     ov.querySelectorAll('[data-go]').forEach(function (a) { a.onclick = function () { close(); IC.go(a.dataset.go); }; }); }
   IC.courier = { open: open, activity: activity };
-  function stand(el) { var root = el.querySelector('.town,.tw,.scene') || el.firstChild || el; if (!root || root.querySelector('.ps-stand')) return; var f = boyFrames(); if (!f) return;
+  function stand(el) { var tp = el.querySelector('.tp'), root = (tp && tp.parentNode) || el.querySelector('.dist') || el; if (!root || root.querySelector('.ps-stand')) return; var f = boyFrames(); if (!f) return;
     var s = document.createElement('div'); s.className = 'ps-stand'; s.setAttribute('role', 'button'); s.tabIndex = 0; s.setAttribute('aria-label', 'Paper Stand: read The Circle Courier');
     s.innerHTML = '<span class="ps-kiosk"><b>PAPERS</b><i></i><i></i><i></i></span><img class="ps-boy" alt="" src="' + f[0] + '"><span class="ps-bub">Extra! Extra!</span><span class="ps-lab">Paper Stand</span>';
     if (getComputedStyle(root).position === 'static') root.style.position = 'relative'; root.appendChild(s);
