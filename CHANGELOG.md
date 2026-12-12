@@ -2,6 +2,14 @@
 
 Built on live main b56d51c (v050 applied). Status: **built, tested in demo mode, NOT pushed, NOT published, migrations NOT run.**
 
+## G1 flow sweep, increment 1 (on a9500ce)
+One scripted headless pass at 360 px in demo mode (script and raw log in qa/): 457 taps over 36 screens (Chart with header, Feed, Photos, Star Log/Journal, Chat, Ask, Play and its games, More, Command/Me, Circles, Family, Other apps, Karaoke, Vanguard, Raid, Card Table, Kindred Clash, Saga, DMs, Admin, plus the first level of screens each opened), 47 destructive or native controls skipped on purpose.
+- Dead controls: none real. 21 flagged were false positives: sort and mood dropdowns (a dropdown tap opens natively), Depth Charge water cells during fleet placement (tap a ship to turn it), and Vanguard Zoom (canvas only).
+- Red X: every dialog opened had a top-right close (Courier uses its own X); no overflow past 360 px; footer was not covered on the 32 screens checked without a stray overlay.
+- Exit-confirm: Back on the root screen shows "Leave The Inner Circle?" (Stay/Leave); Back from a game returns to Game Night; Back closes an open panel first.
+- No code change was needed this increment.
+- Left: one uncaught "reading 'style' of null" page error seen once during the long run, not reproduced by plain navigation (likely a timer after a replayed intro was removed mid-run); live-backend screens (online duels, uploads, camera, mic, share, invite) were skipped and need a live pass; hover/long-press paths and the standalone games' internal menus beyond the first screen.
+
 ## Kindred Clash increment 2 (on 9767b0f)
 - **Starter pick** now offers 7 kindred: the original three plus Lumifin, Quartzling, Galewisp and Dewvine.
 - **Evolution lines for every kindred** (22 lines, original names and art): Cindercrab > Infernocrab, Driftbell > Stormbell, Thornhog > Thornlord, Voltmoth > Tempestmoth, Cragdillo > Fortdillo, Duskowl > Duskarch, Frostail > Frostmantle, Mosshell > Elderhell, Zaphog > Thunderquill, Magmander > Volcander, Lilypip > Lotusire, Moonpaw > Moonstalker, Pebblepup > Monolith, Breezling > Zephyrhawk, Shroombun > Sporelord, Coralfin > Coralord, Sparkbug > Glowhornet, Nimbaa > Cumulram, Lumifin > Lumilord, Quartzling > Prismdrake, Galewisp > Stormtail, Dewvine > Glenstag. Evolves at Lv 14 with the evolve cinematic after a battle; +25% base stats, same moves plus a new Lv 18 signature move; shown in the Field guide; never appear as wild foes.
