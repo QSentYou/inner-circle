@@ -65,8 +65,8 @@
     var el = w.parentElement, row = null; try { row = await R.get(id); } catch (e) { return toast(e.message, 4000); }
     if (!row) return toast('That room is private.');
     clearInterval(el._t); var m = IC.ui.mem(id) || { name: 'Member' }, spr = IC.avhd && IC.pix ? IC.avhd.url(IC.pix.spec(id), 'F', 0) : '';
-    el.innerHTML = '<div class="wbar"><button class="btn g s" id="rvbk">My room</button><b>' + esc(m.name) + '’s room</b></div><div class="world room visitroom" style="background-image:url(img/w/room-room.webp)"><div class="tint"></div><div class="rmstage"><div class="rmme2"><img class="pxp" alt="' + esc(m.name) + '" src="' + spr + '"></div>' + (IC.music && IC.music.boom ? '<div class="rmboom2">' + IC.music.boom(id, 'Play their music') + '</div>' : '') + '</div><div class="decor9">' + decHtml(row.items || [], 0) + '</div><span class="rvtag">Visiting</span></div>' +
-      '<div class="rmbar"><div class="rmnow"><span class="xs mut">Open to: ' + esc(RVIS[row.vis] || '') + '</span><b class="ell">' + (row.items || []).length + ' things to look at</b></div><div class="rmbtns2"><button class="btn g s" id="rvcard">Their card</button><button class="btn g s" id="rvmore">Another room</button></div></div>' + IC.ui.footer();
+    el.innerHTML = '<div class="wbar"><button class="btn g s" id="rvbk">My room</button><b>' + esc(m.name) + '’s room</b></div><div class="world room visitroom" data-owner="' + esc(id) + '" style="background-image:url(img/w/room-room.webp)"><div class="tint"></div><div class="rmstage"><div class="rmme2"><img class="pxp" alt="' + esc(m.name) + '" src="' + spr + '"></div>' + (IC.music && IC.music.boom ? '<div class="rmboom2">' + IC.music.boom(id, 'Play their music') + '</div>' : '') + '</div><div class="decor9">' + decHtml(row.items || [], 0) + '</div><span class="rvtag">Visiting</span></div>' +
+      '<div class="rmbar"><div class="rmnow"><span class="xs mut">Open to: ' + esc(RVIS[row.vis] || '') + '</span><b class="ell">' + (row.items || []).length + ' things to look at</b></div><div class="rmbtns2"><button class="btn g s" id="rvcard">Their card</button><button class="btn g s" id="rvmore">Another room</button></div></div>';
     IC.music && IC.music.wire && IC.music.wire(el);
     el.querySelectorAll('.dec9').forEach(function (b) { b.onclick = function () { wig(b); }; });
     el.querySelector('#rvbk').onclick = function () { IC.world.room(el, 'room', IC.ui.members || []); };
@@ -229,7 +229,7 @@
       main.querySelector('#kpos').style.width = (au.duration ? t / au.duration * 100 : 0) + '%'; main.querySelector('#ktm').textContent = fmt(t); requestAnimationFrame(loop); })();
   }
   async function karOne(main, id) {
-    var s = (await K.list()).find(function (x) { return x.id === id; }); if (!s) return karList(main);
+    var s = (await K.list()).find(function (x) { return x.id === id; }); if (!s) return karList(main); if (s.yt && IC.yt) return IC.yt.one(main, s);
     var done = s.parts.filter(function (p) { return p.take; }).length, me = meId(), owner = s.by === me, next = s.parts.find(function (p) { return !p.take && !p.who; });
     var singers = []; s.parts.forEach(function (p) { if (p.who && singers.indexOf(p.who) < 0) singers.push(p.who); });
     main.innerHTML = '<div class="view kar"><div class="kar-hero"><div class="kar-disc" aria-hidden="true"></div><div style="flex:1;min-width:0"><h1 class="kar-ti">' + esc(s.title) + '</h1><div class="sm mut ell">' + esc(s.artist || '') + '</div><div class="xs">' + done + ' of ' + s.parts.length + ' parts sung · ' + (s.mode === 'random' ? 'Random parts' : 'Claim the next part') + (s.synced ? ' · timed lyrics' : ' · untimed lyrics (rough timing)') + (s.vr ? ' · original vocals lowered' : '') + '</div><div class="kar-prog"><i style="width:' + (s.parts.length ? done / s.parts.length * 100 : 0) + '%"></i></div></div></div>' +

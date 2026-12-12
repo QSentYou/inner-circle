@@ -44,3 +44,30 @@
 .tac-field{position:relative;border-radius:16px;overflow:hidden;background:#0a0d18;box-shadow:inset 0 0 40px rgba(0,0,0,.6)}.tac-field canvas{display:block;margin:0 auto;touch-action:manipulation}.tac-fx{position:absolute;inset:0;pointer-events:none}.tac-fx .en-loot{pointer-events:auto}
 .tac-cmd{margin-top:8px;padding:8px;border-radius:14px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);min-height:58px}
 .tac-who{display:flex;gap:8px;align-items:center}.tac-who img{width:40px;height:44px;object-fit:contain}.tac-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+
+/* 0.5.0 trophy case */
+.tro-case{margin:10px 0;padding:10px;border-radius:16px;background:linear-gradient(180deg,#3a2614,#22160b);border:2px solid #7a5418;box-shadow:inset 0 0 24px rgba(0,0,0,.6),0 6px 18px rgba(0,0,0,.4)}
+.tro-head{display:flex;flex-direction:column;gap:2px;margin-bottom:8px;color:#f4e2b8}
+.tro-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:8px;padding:8px;border-radius:10px;background:linear-gradient(180deg,rgba(120,200,255,.06),rgba(255,255,255,.02));box-shadow:inset 0 -6px 0 #5a3a18}
+.tro{position:relative;aspect-ratio:1;border:0;border-radius:10px;background:radial-gradient(circle at 50% 70%,rgba(255,255,255,.12),transparent 70%);cursor:pointer;padding:6px}.tro img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 4px rgba(0,0,0,.6))}
+.tro.legend img{filter:drop-shadow(0 0 8px #ff9a2e)}.tro.epic img{filter:drop-shadow(0 0 8px #c27bff)}.tro.rare img{filter:drop-shadow(0 0 7px #ffd84a)}.tro.boss img{filter:drop-shadow(0 0 8px #ff5a5a)}
+.tro-crown{position:absolute;right:2px;top:0;font-style:normal;color:#ffd84a;text-shadow:0 0 6px #000}.tro-empty{grid-column:1/-1;color:#d9c49a}
+.tro-pop{text-align:center}.tro-pop img{width:96px;height:96px;object-fit:contain;filter:drop-shadow(0 0 12px rgba(255,220,120,.6))}
+/* 0.5.0 door intro */
+.intro{position:fixed;inset:0;z-index:9999;background:#000;overflow:hidden;transition:opacity .7s}.intro.out{opacity:0}
+.intro-cam{position:absolute;inset:0;perspective:900px;transition:transform 5.5s cubic-bezier(.4,0,.2,1)}.intro.open .intro-cam{transform:scale(1.35)}
+.intro-world{position:absolute;inset:12% 18%;overflow:hidden;filter:brightness(.25) blur(2px);transition:filter 3s 1s}.intro.open .intro-world{filter:brightness(1) blur(0)}
+.intro-town{position:absolute;inset:0;pointer-events:none}.intro-town .wbar,.intro-town .emobar{display:none}.intro-town .world{height:100%}
+.intro-frame{position:absolute;inset:10% 16%;display:flex;transform-style:preserve-3d;box-shadow:0 0 0 40vmax #050505,inset 0 0 0 10px #1a120a}
+.intro-door{flex:1;position:relative;background:repeating-linear-gradient(90deg,#3a2414 0 18px,#2e1c10 18px 20px,#45301c 20px 40px),#3a2414;box-shadow:inset 0 0 50px rgba(0,0,0,.85);transition:transform 3.2s cubic-bezier(.5,0,.2,1)}
+.intro-door::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 14%,#1d1d22 14% 18%,transparent 18% 80%,#1d1d22 80% 84%,transparent 84%);box-shadow:inset 0 0 0 6px #121216}
+.intro-door i{position:absolute;top:48%;width:16px;height:44px;border-radius:8px;background:linear-gradient(#8a8a92,#3a3a42);box-shadow:0 0 6px #000}
+.intro-door.l{transform-origin:left center}.intro-door.l i{right:14px}.intro-door.r{transform-origin:right center}.intro-door.r i{left:14px}
+.intro.open .intro-door.l{transform:rotateY(-100deg)}.intro.open .intro-door.r{transform:rotateY(100deg)}
+.intro-dust{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,230,170,.0),transparent 60%);transition:background 2s 1s;pointer-events:none}.intro.open .intro-dust{background:radial-gradient(ellipse at 50% 50%,rgba(255,230,170,.18),transparent 60%)}
+.intro-skip{position:absolute;top:14px;right:14px;z-index:2;background:none;border:0;color:#fff;font-size:15px;opacity:.85;cursor:pointer;padding:8px}
+.intro-tag{position:absolute;left:0;right:0;bottom:8%;text-align:center;color:#f4e2b8;font:700 22px Georgia,serif;letter-spacing:.2em;opacity:0;transition:opacity 1.5s 2.5s}.intro.open .intro-tag{opacity:1}
+/* 0.5.0 youtube karaoke */
+.yt-frame{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;border:2px solid #c9a227;box-shadow:0 0 0 4px rgba(255,95,162,.25),0 10px 30px rgba(0,0,0,.5);background:#000;margin:6px 0}.yt-frame iframe,.yt-frame #ytp{position:absolute;inset:0;width:100%;height:100%}
+.yt-now{text-align:center;min-height:10px}
+
