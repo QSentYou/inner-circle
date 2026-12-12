@@ -108,6 +108,12 @@ The wax seal plus the "Inner Circle" script in red #7D1415 with a faint golden o
   - Settings: music and SFX volume, mute, ambient effects (off, low, high), parallax motion, and whether the title screen shows on open. A "Title" button on the world map brings it back.
   - Battles get a per-region parallax backdrop and weather layer (embers, rain or snow), fog, torch flicker and a warm light pool with a vignette.
   - Progress keeps saving after every battle in the existing on-device save.
+- **Shardbound backdrop fix:** the battle canvas no longer paints an opaque background, so the per-region parallax sky, moon and ridges now show clearly behind the board.
+- **Starfall Vanguard standalone polish:**
+  - Its own title screen with a biome-tinted night scene, drifting embers or snow, fog and flickering braziers, plus an original driving title theme (procedural).
+  - Menu: Deploy/Continue (shows missions cleared and the next one), Missions, How to Play and Settings (music, SFX, mute, ambient effects).
+  - Progression: missions unlock in order, so you clear one to open the next. Best clear times are saved per mission and shown in the mission list.
+  - In play, each mission gets an ambience layer matched to its biome: embers for ash and volcanic, snow for the frozen ridge, drifting dust for the salt flats.
 - **Gaps work (G):**
   - G4: the Shardbound board is bigger and brighter on phones, folded and unfolded.
   - G3: Shardbound hotkeys (M move, A attack, 1–4 skills, W wait, Q/E turn, T tilt, H help).
@@ -167,6 +173,7 @@ The wax seal plus the "Inner Circle" script in red #7D1415 with a faint golden o
 - Kindred Clash duels animate only your own move. The engine port is partial.
 - `avatar_v2` is readable by any signed-in member, the same as `pixel_avatars`.
 - Shardbound: the board tiles, props and sprites themselves are unchanged. The richer look comes from the backdrop, weather and lighting layers. The save is on-device only.
+- Vanguard: the battlefield itself keeps its 0.5.1 ground, props and lighting. The new work is the title, progression and ambience layer. Background battles were already in. Progress saves on the device only.
 - Photo Walls hold photos only. Video uploads aren't supported by Photos yet, so videos stay in Feed posts.
 - The Courier reads what the app already loads (posts, photos, members, on-device trophies and Card Table stats). Online game results from other members aren't in it yet.
 - Co-op and the migrations have not been tested against the live backend.

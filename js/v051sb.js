@@ -12,14 +12,14 @@
   // ---------- original title theme (procedural WebAudio): slow D-minor pads, harp arpeggio, low bell ----------
   var MU = { ac: null, g: null, t: 0, on: false };
   function vol() { var v = E.vol ? E.vol() : { music: .5, mute: false }; return v.mute ? 0 : v.music; }
-  function musicStart() { if (MU.on) return; try { var AC = window.AudioContext || window.webkitAudioContext; MU.ac = MU.ac || new AC(); MU.ac.resume && MU.ac.resume(); } catch (e) { return; }
+  function musicStart(chords, beat) { if (MU.on) return; try { var AC = window.AudioContext || window.webkitAudioContext; MU.ac = MU.ac || new AC(); MU.ac.resume && MU.ac.resume(); } catch (e) { return; }
     var ac = MU.ac; MU.g = ac.createGain(); MU.g.gain.value = 0; MU.g.connect(ac.destination); MU.g.gain.linearRampToValueAtTime(.22 * vol(), ac.currentTime + 2); MU.on = true;
-    var ch = [[50, 57, 62, 65], [46, 53, 58, 62], [41, 48, 57, 60], [48, 55, 60, 64]], bar = 0, f = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
+    var ch = chords || [[50, 57, 62, 65], [46, 53, 58, 62], [41, 48, 57, 60], [48, 55, 60, 64]], bar = 0, bt = beat || .5, f = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
     var next = ac.currentTime + .1, step = function () { if (!MU.on) return; while (next < ac.currentTime + 1.2) { var c = ch[bar % 4], t = next;
         c.forEach(function (m) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = f(m - 12); var lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; o.connect(lp).connect(g).connect(MU.g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + 1.2); g.gain.linearRampToValueAtTime(0, t + 4); o.start(t); o.stop(t + 4.1); });
-        [0, 1, 2, 3, 2, 1, 3, 2].forEach(function (k, i) { var o = ac.createOscillator(), g = ac.createGain(), tt = t + i * .5; o.type = 'triangle'; o.frequency.value = f(c[k] + 12); o.connect(g).connect(MU.g); g.gain.setValueAtTime(.09, tt); g.gain.exponentialRampToValueAtTime(.001, tt + 1.4); o.start(tt); o.stop(tt + 1.5); });
+        [0, 1, 2, 3, 2, 1, 3, 2].forEach(function (k, i) { var o = ac.createOscillator(), g = ac.createGain(), tt = t + i * bt; o.type = 'triangle'; o.frequency.value = f(c[k] + 12); o.connect(g).connect(MU.g); g.gain.setValueAtTime(.09, tt); g.gain.exponentialRampToValueAtTime(.001, tt + 1.4); o.start(tt); o.stop(tt + 1.5); });
         if (bar % 2 === 0) { var b = ac.createOscillator(), bg = ac.createGain(); b.type = 'sine'; b.frequency.value = f(c[0] - 12); b.connect(bg).connect(MU.g); bg.gain.setValueAtTime(.18, t); bg.gain.exponentialRampToValueAtTime(.001, t + 3.5); b.start(t); b.stop(t + 3.6); }
-        bar++; next += 4; } MU.t = setTimeout(step, 400); }; step(); }
+        bar++; next += bt * 8; } MU.t = setTimeout(step, 400); }; step(); }
   function musicStop() { if (!MU.on) return; MU.on = false; clearTimeout(MU.t); try { var g = MU.g, ac = MU.ac; g.gain.cancelScheduledValues(ac.currentTime); g.gain.setValueAtTime(g.gain.value, ac.currentTime); g.gain.linearRampToValueAtTime(0, ac.currentTime + .8); setTimeout(function () { try { g.disconnect(); } catch (e) { } }, 900); } catch (e) { } }
   // ---------- layered parallax scene (title + battle backdrop) ----------
   function walkers() { var P = IC.pix2, ms = IC.ui.members || []; ms = (Array.isArray(ms) ? ms : Object.values(ms)).slice(0, 4); if (!P || !P.canvasOf) return []; return ms.map(function (m, i) { var fr = []; for (var w = 0; w < 4; w++) fr.push(P.canvasOf(IC.pix.spec(m.id), 1, 2, { w: w })); return { fr: fr, x: Math.random(), sp: (.012 + Math.random() * .01) * (i % 2 ? -1 : 1), d: 0 }; }); }
@@ -83,5 +83,5 @@
     if (getComputedStyle(f).position === 'static') f.style.position = 'relative'; f.insertBefore(back, f.firstChild); f.appendChild(amb);
     var camA = function () { try { var c = IC.tactics.cam; return (c && (c.a || 0)) || 0; } catch (e) { return 0; } };
     scene(back, 'title', { pal: PAL[ri], cam: camA, weather: 'none' }); scene(amb, 'battle', { weather: WX[ri], cam: camA }); }).observe(document.body, { childList: true, subtree: true });
-  IC.sbTitle = { title: title, settings: settings, how: how, musicStop: musicStop };
+  IC.sbTitle = { scene: scene, musicStart: musicStart, vol: vol, title: title, settings: settings, how: how, musicStop: musicStop };
 })();

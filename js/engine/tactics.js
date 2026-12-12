@@ -106,7 +106,7 @@
   function tiles() { var L = []; for (var yy = 0; yy < N; yy++) for (var xx = 0; xx < N; xx++) L.push([xx, yy, depth(xx, yy)]); return L.sort(function (a, b) { return a[2] - b[2]; }); }
   function drawTerrain() {
     var cv = main.querySelector('#tcv'), c = st.tcv || document.createElement('canvas'); st.tcv = c; if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; } var x = c.getContext('2d');
-    var bg = x.createLinearGradient(0, 0, 0, c.height); bg.addColorStop(0, '#26355e'); bg.addColorStop(1, '#121a30'); x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height);
+    var bg = x.createLinearGradient(0, 0, 0, c.height); bg.addColorStop(0, 'rgba(38,53,94,.12)'); bg.addColorStop(1, 'rgba(18,26,48,.12)'); x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height);
     st.dmap = {}; (st.decals || []).forEach(function (d) { var k = Math.round(d.x) + ',' + Math.round(d.y); (st.dmap[k] = st.dmap[k] || []).push(d); });
     tiles().forEach(function (T) { drawTile(x, T[0], T[1]); });
     st.terrain = c;
@@ -131,7 +131,7 @@
       var tp = now - (cam.last || now); cam.last = now; var k = Math.min(1, tp / 1000 * 8);
       if (camMoving()) { cam.a += (cam.ta - cam.a) * k; cam.ti += (cam.tti - cam.ti) * k; cam.z += (cam.tz - cam.z) * k; if (!camMoving()) { cam.a = cam.ta; cam.ti = cam.tti; cam.z = cam.tz; } st.terrain = null; }
       if (st.panDirty) { st.panDirty = 0; st.terrain = null; }
-      if (!st.terrain) drawTerrain(); var x = cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#0a0d18'; x.fillRect(0, 0, cv.width, cv.height);
+      if (!st.terrain) drawTerrain(); var x = cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
       var sh = st.shake || 0; if (sh > .3) { x.translate((Math.random() - .5) * sh * SC, (Math.random() - .5) * sh * SC); st.shake *= .88; } else st.shake = 0;
       x.drawImage(st.terrain, 0, 0);
       (st.hl || []).forEach(function (h) { var t = st.g[h[1]][h[0]], q = quad(h[0], h[1], t.h); poly(x, q); x.fillStyle = st.mode === 'move' ? 'rgba(90,190,255,' + (.28 + Math.sin(now / 200) * .08) + ')' : 'rgba(255,90,90,' + (.3 + Math.sin(now / 200) * .08) + ')'; x.fill(); x.strokeStyle = st.mode === 'move' ? '#9fe0ff' : '#ff9a9a'; x.lineWidth = 1.5 * SC; x.stroke(); });
