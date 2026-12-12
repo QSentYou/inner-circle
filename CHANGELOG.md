@@ -23,7 +23,7 @@ Built on live main a00cdcc. The v049 migration is a prerequisite. Status: **buil
   - Settings: gore toggle, quality override, intro replay and sound
 - **Starfall Vanguard** (js/engine/vanguard.js) is an original drop-pod co-op squad shooter:
   - squads of up to 6, drop-in/drop-out over Realtime
-  - one playable mission, "Kessel Flats": destroy 3 hive nests in 7:00, then hold the extraction zone for 45 s
+  - one playable mission, "Ashveil Flats": destroy 3 hive nests in 7:00, then hold the extraction zone for 45 s
   - escalating waves of insectoid hives and robot columns, with friendly fire ON
   - NPC ally squads fighting across the map
   - an over-the-top patriotic tone with our own wording

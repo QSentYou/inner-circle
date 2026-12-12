@@ -70,7 +70,7 @@
   function hitNest(n, d) { n.hp -= d; n.flash = .1; if (n.hp <= 0) { n.hp = 0; boom(n.x, n.y, 110, 0); splat(n.x, n.y, true, true); S.nestsDown++; banner('Hive destroyed! ' + S.nestsDown + '/' + S.nests.length); if (S.nestsDown >= S.nests.length) startExtract(); } }
   function banner(t, k) { var fx = main.querySelector('#svfx'); if (fx) E.fx.banner(fx, t, k); }
   // ---------------- mission ----------------
-  var MISSIONS = [{ id: 'kessel', n: 'Kessel Flats', brief: 'Destroy 3 hive nests, then hold the extraction zone until the shuttle lands. Friendly fire is on.', time: 420, nests: 3, robots: true }];
+  var MISSIONS = [{ id: 'kessel', n: 'Ashveil Flats', brief: 'Destroy 3 hive nests, then hold the extraction zone until the shuttle lands. Friendly fire is on.', time: 420, nests: 3, robots: true }];
   function newMission(seed) {
     var big = E.tier() === 'desktop', W = 1800, H = 1800; // same world on every tier
     S = { seed: seed, rng: mul(seed), rng2: mul(seed * 7 + 1), W: W, H: H, players: [], foes: [], allies: [], bullets: [], parts: [], pool: [], loot: [], drops: [], sentries: [], crates: [], nests: [], t: 0, phase: 'drop', left: MISSIONS[0].time, wave: 0, nid: 1, kills: 0, myk: 0, nestsDown: 0, shake: 0, cam: { x: 0, y: 0 }, keys: {}, mouse: { x: 0, y: 0, down: false }, combo: '', comboOn: false, spawnT: 3, npcT: 8, ext: null, big: big };
