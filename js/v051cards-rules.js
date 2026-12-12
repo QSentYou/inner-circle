@@ -67,13 +67,14 @@
     T.chips += pay; T.over = { r: r, pay: pay, p: p, d: d }; T.disc = T.disc.concat(T.ph, T.dh); }
 
   // ---------- Crazy Eights ----------
+  // The stock reshuffles from the discard pile up to 3 times; after that, a player who can't play passes, and if everyone passes the fewest cards wins.
   function c8New(n, seed) { var R = rng(seed), T = { g: 'c8', n: n, _r: seed, pile: shuffle(deck(), R), disc: [], hands: [], cur: 0, suit: null, win: -1, passes: 0 };
     for (var i = 0; i < n; i++) T.hands.push([]); for (var k = 0; k < (n === 2 ? 7 : 5); k++) for (var j = 0; j < n; j++) T.hands[j].push(T.pile.pop());
     var top; do { top = T.pile.pop(); if (top.r === 8) T.pile.unshift(top); } while (top.r === 8); T.disc.push(top); T.suit = top.s; return T; }
   function c8Top(T) { return T.disc[T.disc.length - 1]; }
   function c8Ok(T, c) { var t = c8Top(T); return c.r === 8 || c.s === T.suit || c.r === t.r; }
   function c8Play(T, i, idx, suit) { if (T.win >= 0 || T.cur !== i) throw new Error('turn'); var c = T.hands[i][idx]; if (!c || !c8Ok(T, c)) throw new Error('illegal'); T.hands[i].splice(idx, 1); T.disc.push(c); T.suit = c.r === 8 ? (suit || c.s) : c.s; T.passes = 0; if (!T.hands[i].length) T.win = i; else T.cur = (i + 1) % T.n; return T; }
-  function c8Draw(T, i, R) { if (T.win >= 0 || T.cur !== i) throw new Error('turn'); if (T.hands[i].some(function (c) { return c8Ok(T, c); })) throw new Error('must play'); var c = draw(T, R || Math.random); if (!c) { T.passes++; T.cur = (i + 1) % T.n; if (T.passes >= T.n) { var m = 0; T.hands.forEach(function (h, k) { if (h.length < T.hands[m].length) m = k; }); T.win = m; } return null; } T.hands[i].push(c); return c; }
+  function c8Draw(T, i, R) { if (T.win >= 0 || T.cur !== i) throw new Error('turn'); if (T.hands[i].some(function (c) { return c8Ok(T, c); })) throw new Error('must play'); var c = null; if (T.pile.length || (T.resh || 0) < 3) { if (!T.pile.length) T.resh = (T.resh || 0) + 1; c = draw(T, R || Math.random); } if (!c) { T.passes++; T.cur = (i + 1) % T.n; if (T.passes >= T.n) { var m = 0; T.hands.forEach(function (h, k) { if (h.length < T.hands[m].length) m = k; }); T.win = m; } return null; } T.hands[i].push(c); return c; }
   function c8AI(T, i, R) { var h = T.hands[i], ok = h.map(function (c, k) { return k; }).filter(function (k) { return c8Ok(T, h[k]); }); if (!ok.length) return ['draw']; ok.sort(function (a, b) { return (h[a].r === 8) - (h[b].r === 8); }); var k = ok[0], cnt = {}; h.forEach(function (c) { cnt[c.s] = (cnt[c.s] || 0) + 1; }); var s = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0] || 's'; return ['play', k, s]; }
 
   // ---------- Go Fish ----------
