@@ -2,6 +2,13 @@
 
 Built on live main b56d51c (v050 applied). Status: **built, tested in demo mode, NOT pushed, NOT published, migrations NOT run.**
 
+## G1 flow sweep, increment 4 (on 3c554b1)
+Scope: game menus past the title screen, plus the Saga Drop-in Raid. Duel screens skipped per the scope change.
+- **Game menus at 360 px (qa/sweep4.mjs, qa/sweep4.json):** each title screen was dismissed first, then every visible control was tapped and the screen reopened for the next tap. Karaoke 16, Vanguard 29, Shardbound 28, Kindred Clash 20, Card Table 9 controls. 0 page errors, no sideways scroll, every modal that opened had its red X.
+- Flagged but not real: Vanguard Zoom in/out and Throw grenade (canvas-only or aim-then-throw actions; the grenade count is shown), and the bottom tabs Chat, Ask, Play and More on the Kindred Clash starter pick. A manual check showed the Chat tab does open the Chat Room, so the sweep's change detection missed it.
+- No code change was needed.
+- Left: the Saga Drop-in Raid second-level screen was not reached before the time cap; Card Table menus past the lobby (only 2 seats / 4 seats were reached); live-backend paths.
+
 ## G1 flow sweep, increment 3 (on f362870)
 - **Root back-press exit prompt rechecked:** with repeated Back presses it shows "Leave The Inner Circle?" on the first Back from a fresh Chart. The earlier "chartBack:false" was the sweep's own check pressing Back only once after visiting other screens, when Back correctly returns to the previous screen first. Not broken, no change.
 - **Second-level screens at 360 px (qa/sweep3.mjs, qa/sweep3.json):** 175 taps over 14 screens: My Photo Wall, New journal entry, Messages, Idle Karaoke, Starfall Vanguard, Shardbound, Card Table, Kingsfall vs Bot, Depth Charge vs Bot, Kindred Clash starter pick, Other apps by FRED, My Profile, Pets & Kids, Constellations. 0 page errors, no sideways scroll. No real dead controls: the 40 flagged were false positives (native dropdowns, Depth Charge water cells during fleet placement, and controls hidden behind a game's title screen, which the sweep did not dismiss). Two flagged "footer covered" readings on Shardbound and the Kindred starter pick are the title-screen canvas, not the footer.
