@@ -101,6 +101,13 @@ The wax seal plus the "Inner Circle" script in red #7D1415 with a faint golden o
   - Tapping the stand opens **The Circle Courier**, a newspaper-styled feed (masthead, edition number, lead story, columns) with a paper-unfold animation.
   - It covers the latest public activity: posts, main-wall photos, joins, trophies, karaoke and Card Table results. Tap a story to go there.
   - A NEW / "Fresh edition" badge shows when there's activity you haven't read. The Courier is also linked at the top of Feed.
+- **Shardbound standalone polish:**
+  - Its own title screen: layered parallax (sky, a floating Shard, three ridges, ruined spires with flickering braziers), fog bands, drifting embers, and crew members wandering the road as walking pixel characters.
+  - An original procedural title theme (D-minor pads, harp arpeggio, low bell) that fades out when you leave.
+  - Menu: Continue (shows regions freed and the next region), New Journey (with a confirm; loot, trophies and story are kept), After the Shattering, How to Play, and Settings.
+  - Settings: music and SFX volume, mute, ambient effects (off, low, high), parallax motion, and whether the title screen shows on open. A "Title" button on the world map brings it back.
+  - Battles get a per-region parallax backdrop and weather layer (embers, rain or snow), fog, torch flicker and a warm light pool with a vignette.
+  - Progress keeps saving after every battle in the existing on-device save.
 - **Gaps work (G):**
   - G4: the Shardbound board is bigger and brighter on phones, folded and unfolded.
   - G3: Shardbound hotkeys (M move, A attack, 1–4 skills, W wait, Q/E turn, T tilt, H help).
@@ -159,6 +166,7 @@ The wax seal plus the "Inner Circle" script in red #7D1415 with a faint golden o
 - The story save is on-device only.
 - Kindred Clash duels animate only your own move. The engine port is partial.
 - `avatar_v2` is readable by any signed-in member, the same as `pixel_avatars`.
+- Shardbound: the board tiles, props and sprites themselves are unchanged. The richer look comes from the backdrop, weather and lighting layers. The save is on-device only.
 - Photo Walls hold photos only. Video uploads aren't supported by Photos yet, so videos stay in Feed posts.
 - The Courier reads what the app already loads (posts, photos, members, on-device trophies and Card Table stats). Online game results from other members aren't in it yet.
 - Co-op and the migrations have not been tested against the live backend.
