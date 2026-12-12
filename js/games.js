@@ -8,7 +8,7 @@
     kingsfall: { name: 'Kingsfall', ds: 'Classic chess rules. Crowns, castles and checkmate.', img: 'px/f-golem', max: 2, bot: true },
     depth: { name: 'Depth Charge', ds: 'Hide your fleet, hunt theirs. 10×10 waters.', img: 'px/h-hunter', max: 2, bot: true },
     crawl: { name: 'Lantern Crawl', ds: 'Co-op tabletop crawl. 1–4 players, six floors down.', img: 'px/f-wraith', max: 4, bot: false },
-    critter: { name: 'Bramble League', ds: 'Raise original pixel creatures. Train, learn moves, duel.', img: 'px/cr-voltmoth', max: 2, bot: false }
+    critter: { name: 'Kindred Clash', ds: 'Raise original pixel creatures. Train, learn moves, duel.', img: 'px/cr-voltmoth', max: 2, bot: false }
   };
   G.KINDS = KINDS;
   const nm = id => id === 'bot' ? 'Bot' : ((ui.mem(id) || {}).name || 'Former member');

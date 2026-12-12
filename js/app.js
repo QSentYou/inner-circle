@@ -87,7 +87,7 @@
   // ---------- profile: message, game invite, shared journal, friends of friends ----------
   const linked = (ls, x, y) => ls.some(l => (l[0] === x && l[1] === y) || (l[0] === y && l[1] === x));
   // Player card: pixel avatar + per-game record. Rows come from the server (RLS: only people you are connected to).
-  const GK = { kingsfall: 'Kingsfall', depth: 'Depth Charge', crawl: 'Lantern Crawl', critter: 'Bramble League' };
+  const GK = { kingsfall: 'Kingsfall', depth: 'Depth Charge', crawl: 'Lantern Crawl', critter: 'Kindred Clash' };
   async function playerCard(m) {
     const rows = (await IC.pix.stats().catch(() => [])).filter(r => r.member === m.id);
     const sp = IC.pix.get(m.id), tot = rows.reduce((a, r) => a + r.played, 0), w = rows.reduce((a, r) => a + r.wins, 0);
@@ -128,7 +128,7 @@
     pa.innerHTML = h;
     const on = (a, fn) => { const b = pa.querySelector('[data-a=' + a + ']'); if (b) b.onclick = fn; };
     on('dm', () => { close(); IC.dmPeer = m.id; go('dm'); });
-    on('game', () => { close(); ui.modal('<h2>Invite ' + ui.esc(m.name) + '</h2><div class="list">' + Object.entries(IC.games.KINDS).filter(([k]) => k !== 'critter').map(([k, v]) => '<div class="it"><div style="flex:1"><b>' + v.name + '</b><div class="xs mut">' + v.ds + '</div></div><button class="btn s" data-k="' + k + '">Invite</button></div>').join('') + '<div class="it"><div style="flex:1"><b>Bramble League duel</b><div class="xs mut">Challenge them with your creature team</div></div><button class="btn s" data-k="critter">Open</button></div></div>', (md2, close2) => md2.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { close2(); if (b.dataset.k === 'critter') go('critters'); else IC.games.newGame(b.dataset.k, { with: m.id }); })); });
+    on('game', () => { close(); ui.modal('<h2>Invite ' + ui.esc(m.name) + '</h2><div class="list">' + Object.entries(IC.games.KINDS).filter(([k]) => k !== 'critter').map(([k, v]) => '<div class="it"><div style="flex:1"><b>' + v.name + '</b><div class="xs mut">' + v.ds + '</div></div><button class="btn s" data-k="' + k + '">Invite</button></div>').join('') + '<div class="it"><div style="flex:1"><b>Kindred Clash duel</b><div class="xs mut">Challenge them with your creature team</div></div><button class="btn s" data-k="critter">Open</button></div></div>', (md2, close2) => md2.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { close2(); if (b.dataset.k === 'critter') go('critters'); else IC.games.newGame(b.dataset.k, { with: m.id }); })); });
     on('jr', () => { close(); IC.diary.st.scope = shared.some(e => e.visibility === 'chosen') ? 'shared' : 'all'; IC.diary.st.owner = m.id; go('diary'); });
     on('fr', async () => { try { const r = await X.friendAdd(m.id); ui.toast(r === 'friends' ? 'You are now ' + F.p + '!' : 'Request sent.'); close(); ui.profile(m.id); } catch (e) { ui.toast(e.message); } });
     pa.querySelectorAll('[data-via]').forEach(b => b.onclick = async () => { try { await X.introRequest(m.id, b.dataset.via, ''); ui.toast('Asked. You will get a note when it is approved.'); close(); ui.profile(m.id); } catch (e) { ui.toast(e.message); } });

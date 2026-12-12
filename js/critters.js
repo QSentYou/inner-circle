@@ -1,4 +1,4 @@
-// Bramble League: an original pixel-creature collector. Raise a team, train, learn moves, duel other members.
+// Kindred Clash: an original pixel-creature collector. Raise a team, train, learn moves, duel other members.
 (function () {
   const ui = new Proxy({}, { get: (_, k) => IC.ui[k] }), X = () => IC.ext, snd = e => IC.sound && IC.sound.play(e), esc = s => ui.esc(s), $ = (el, s) => el.querySelector(s);
   const TY = { Ember: '#ff8a3d', Tide: '#3dc8ff', Bloom: '#6fdc6a', Volt: '#ffe14a', Stone: '#c2b8a3', Shade: '#a68cff', Plain: '#d8d8d8' };
@@ -40,12 +40,14 @@
   const snap = c => ({ sp: c.sp, nick: c.nick, lv: c.lv, moves: c.moves.slice(0, 4), s: stats(c) });
   function hit(a, b, mv, st, log) {
     const A = a.s, B = b.s, ab = st.buf[a._k] || { a: 0, d: 0 }, bb = st.buf[b._k] || { a: 0, d: 0 };
+    st.fx = { k: mv.k, t: mv.t, n: mv.n, by: a._k }; st.stat = st.stat || {};
     if (mv.k === 'heal') { const v = Math.round(A.hp * 0.3); a.hp = Math.min(A.hp, a.hp + v); log.push(a.nick + ' used ' + mv.n + ' and healed ' + v + '.'); return; }
     if (mv.k === 'def') { ab.d = Math.min(3, ab.d + 1); st.buf[a._k] = ab; log.push(a.nick + ' used ' + mv.n + '. Defense up!'); return; }
     if (mv.k === 'weak') { bb.a = Math.max(-3, bb.a - 1); st.buf[b._k] = bb; log.push(a.nick + ' used ' + mv.n + '. ' + b.nick + '’s attack fell!'); return; }
     const e = eff(mv.t, SP[b.sp].t), atk = A.atk * (1 + 0.25 * ab.a), def = B.def * (1 + 0.25 * bb.d);
-    const dmg = Math.max(1, Math.round((mv.p * (atk / def) * 1.1 + 2) * e * (0.85 + Math.random() * 0.15) * (1 + a.lv / 25)));
-    b.hp -= dmg; log.push(a.nick + ' used ' + mv.n + ' for ' + dmg + (e > 1 ? '. It’s super effective!' : e < 1 ? '. Not very effective.' : '.'));
+    const cr = Math.random() < 0.0833, dmg = Math.max(1, Math.round((mv.p * (atk / def) * 1.1 + 2) * e * (cr ? 1.5 : 1) * (0.85 + Math.random() * 0.15) * (1 + a.lv / 25)));
+    b.hp -= dmg; Object.assign(st.fx, { dmg: dmg, e: e, crit: cr }); log.push(a.nick + ' used ' + mv.n + ' for ' + dmg + (cr ? '. A critical hit!' : '') + (e > 1 ? ' It’s super effective!' : e < 1 ? ' Not very effective.' : ''));
+    const SS = { Ember: 'burn', Volt: 'zap', Bloom: 'seed', Tide: 'soak' }[mv.t]; if (SS && b.hp > 0 && !st.stat[b._k] && Math.random() < 0.15) { st.stat[b._k] = SS; st.fx.stat = SS; log.push(b.nick + ({ burn: ' was burned!', zap: ' is zapped and twitchy!', seed: ' was seeded with brambles!', soak: ' is soaked and slowed!' })[SS]); }
   }
   const MV = (c, n) => SP[c.sp].mv.find(m => m.n === n) || SP[c.sp].mv[0];
   function card(c, small) { const s = stats(c), sp = SP[c.sp]; return '<div class="crc' + (small ? ' sm' : '') + '"><img alt="" src="' + IMG(c.sp) + '"><div style="flex:1;min-width:0"><b>' + esc(c.nick) + '</b> <span class="ty" style="background:' + TY[sp.t] + '">' + sp.t + '</span><div class="xs mut">Lv ' + c.lv + ' · HP ' + s.hp + ' · ATK ' + s.atk + ' · DEF ' + s.def + '</div>' + (small ? '' : '<div class="xpb"><i style="width:' + Math.round(100 * c.xp / need(c.lv)) + '%"></i></div>') + '</div></div>'; }
@@ -67,7 +69,7 @@
     await settle().catch(() => {});
     const team = dex.team.map(id => dex.roster.find(c => c.id === id)).filter(Boolean);
     const today = new Date().toDateString(); if (dex.drills.d !== today) dex.drills = { d: today, n: 0 };
-    main.innerHTML = '<div class="view"><div class="row"><button class="btn g s" id="bk">Game Night</button></div><div class="crban"><img alt="" src="' + IMG('voltmoth') + '"><div><h1>Bramble League</h1><div class="sm">Raise original pixel creatures, learn moves and duel the crew.</div></div></div>' +
+    main.innerHTML = '<div class="view"><div class="row"><button class="btn g s" id="bk">Game Night</button></div><div class="crban"><img alt="" src="' + IMG('voltmoth') + '"><div><h1>Kindred Clash</h1><div class="sm">Raise original pixel creatures, learn moves and duel the crew.</div></div></div>' +
       (online ? '' : '<div class="card soon sm"><b>Saved on this device for now.</b> Online duels and cloud saves switch on after a database update.</div>') +
       '<div class="card row wrap"><span class="pill">🪙 ' + dex.coins + '</span><span class="pill">W ' + dex.wins + ' · L ' + dex.losses + '</span><span class="sp"></span><button class="btn s" id="wild">Wild encounter</button><button class="btn g s" id="dr"' + (dex.drills.n >= 5 ? ' disabled' : '') + '>Drills (' + (5 - dex.drills.n) + ' left today)</button></div>' +
       '<div class="card"><div class="sec">Your team (up to 3) · tap to manage</div>' + team.map(c => '<div data-c="' + c.id + '" class="tap">' + card(c) + '</div>').join('') + '</div>' +
@@ -80,7 +82,7 @@
     $(main, '#dr').onclick = async () => { const L = []; dex.drills.n++; team.forEach(c => gainXp(c, 6, L)); await saveDex(); snd(L.length ? 'level' : 'ok'); ui.toast(L.length ? L.join(' ') : 'Team trained: +6 XP each.', 3500); view(main); };
     main.querySelectorAll('[data-duel]').forEach(b => b.onclick = async () => {
       if (!team.length) return ui.toast('Pick a team first.');
-      try { const g = await X().createGame({ kind: 'critter', title: 'Bramble duel', invited: b.dataset.duel ? [b.dataset.duel] : [], max: 2, state: {}, seat: { team: team.map(snap) } }); snd('ok'); ui.toast('Challenge sent.'); IC.games.cur = g.id; IC.go('game'); } catch (e) { ui.toast(e.message); }
+      try { const g = await X().createGame({ kind: 'critter', title: 'Kindred Clash duel', invited: b.dataset.duel ? [b.dataset.duel] : [], max: 2, state: {}, seat: { team: team.map(snap) } }); snd('ok'); ui.toast('Challenge sent.'); IC.games.cur = g.id; IC.go('game'); } catch (e) { ui.toast(e.message); }
     });
   }
   function starter(main, online) {
@@ -98,18 +100,49 @@
       $(md, '#sv').onclick = async () => { c.nick = $(md, '#nk').value.trim() || SP[c.sp].n; c.moves = mv; delete c.newMove; await saveDex(); close(); snd('ok'); done(); };
     });
   }
+
+  // ---- 0.5.1 Kindred Clash battle FX (per-type move effects, lunge/recoil, hit flash, super-effective burst, crits, faint, intro, victory XP) ----
+  const E5 = () => IC.engine, sfx = k => { try { E5() && E5().sfx(k); } catch (e) { } };
+  function kfx(el) { const cv = el.querySelector('.kc-cv'), ar = el.querySelector('.arena'); if (!cv || !ar) return null; const r = ar.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = r.width * d; cv.height = r.height * d; const x = cv.getContext('2d'); x.scale(d, d); const P = []; let run = true, last = performance.now(); const cap = (E5() && E5().tier && E5().tier() === 'desktop') ? 700 : 300;
+    const loop = now => { if (!run) return; const dt = Math.min(.05, (now - last) / 1000); last = now; x.clearRect(0, 0, r.width, r.height); for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.l -= dt; if (p.l <= 0) { P.splice(i, 1); continue; } if (p.fn) { p.fn(x, 1 - p.l / p.ml); continue; } p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; const k = p.l / p.ml; x.globalCompositeOperation = p.add ? 'lighter' : 'source-over'; x.globalAlpha = Math.min(1, k * 1.5); x.fillStyle = p.c; x.beginPath(); if (p.sq) { x.save(); x.translate(p.x, p.y); x.rotate(p.r = (p.r || 0) + dt * 6); x.fillRect(-p.s / 2, -p.s / 2, p.s, p.s); x.restore(); } else if (p.petal) { x.ellipse(p.x, p.y, p.s, p.s * .5, p.x * .05, 0, 6.28); x.fill(); } else { x.arc(p.x, p.y, p.s * (p.grow ? (1.6 - k) : 1), 0, 6.28); x.fill(); } } x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; requestAnimationFrame(loop); };
+    requestAnimationFrame(loop); const add = o => { if (P.length < cap) { o.ml = o.l; P.push(o); } }; return { add, W: r.width, H: r.height, ar, stop: () => { run = false; } }; }
+  const rr = (a, b) => a + Math.random() * (b - a);
+  function centerOf(F, img) { const a = F.ar.getBoundingClientRect(), b = img.getBoundingClientRect(); return [b.left - a.left + b.width / 2, b.top - a.top + b.height / 2]; }
+  function boltPath(x, x0, y0, x1, y1, k) { x.globalAlpha = 1 - k; x.globalCompositeOperation = 'lighter'; [[8, 'rgba(255,240,120,.35)'], [2.5, '#fff']].forEach(([w, c]) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(x0, y0); for (let i = 1; i <= 7; i++) x.lineTo(x0 + (x1 - x0) * i / 7 + (i < 7 ? rr(-14, 14) : 0), y0 + (y1 - y0) * i / 7); x.stroke(); }); }
+  function typeFx(F, t, A, T, big) { const n = big ? 1.8 : 1, add = F.add;
+    if (t === 'Ember') { for (let i = 0; i < 40 * n; i++) add({ x: A[0] + (T[0] - A[0]) * Math.random(), y: A[1] + (T[1] - A[1]) * Math.random() + rr(-10, 10), vx: rr(-20, 20), vy: rr(-90, -20), l: rr(.3, .7), s: rr(4, 9), c: Math.random() < .5 ? '#ff7a2a' : '#ffd27a', add: 1, grow: 1 }); for (let i = 0; i < 30 * n; i++) add({ x: T[0] + rr(-20, 20), y: T[1] + rr(-10, 20), vx: rr(-60, 60), vy: rr(-160, -40), g: -30, l: rr(.4, .9), s: rr(5, 11), c: Math.random() < .5 ? '#ff6a1a' : '#ffb347', add: 1, grow: 1 }); for (let i = 0; i < 8; i++) add({ x: T[0], y: T[1] - 10, vx: rr(-30, 30), vy: rr(-40, -10), l: 1.2, s: rr(8, 14), c: 'rgba(50,40,40,.5)', grow: 1 }); }
+    else if (t === 'Tide') { add({ l: .6, fn: (x, k) => { x.globalAlpha = 1 - k; x.strokeStyle = '#6fd8ff'; x.lineWidth = 10 * (1 - k) + 2; x.beginPath(); x.arc(T[0], T[1] + 30, 30 + k * 60, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); x.strokeStyle = '#e8fbff'; x.lineWidth = 3; x.beginPath(); x.arc(T[0], T[1] + 30, 26 + k * 60, Math.PI * 1.15, Math.PI * 1.85); x.stroke(); } }); for (let i = 0; i < 26 * n; i++) add({ x: T[0] + rr(-36, 36), y: T[1] + rr(0, 30), vx: rr(-10, 10), vy: rr(-90, -30), l: rr(.5, 1), s: rr(2, 6), c: 'rgba(200,245,255,.85)' }); for (let i = 0; i < 16; i++) add({ x: A[0] + (T[0] - A[0]) * i / 16, y: A[1] + (T[1] - A[1]) * i / 16 - Math.sin(i / 16 * Math.PI) * 30, vx: 0, vy: 0, l: .2 + i * .02, s: 7, c: '#3dc8ff', add: 1 }); }
+    else if (t === 'Bloom') { add({ l: .7, fn: (x, k) => { x.globalAlpha = 1 - k * .7; x.strokeStyle = '#3f9a3a'; x.lineWidth = 5; for (let v = 0; v < 3; v++) { x.beginPath(); x.moveTo(T[0] - 40 + v * 40, T[1] + 50); x.bezierCurveTo(T[0] - 60 + v * 50, T[1], T[0] + 40 - v * 30, T[1] - 10, T[0] + (v - 1) * 10, T[1] - 30 * Math.min(1, k * 2)); x.stroke(); } } }); for (let i = 0; i < 30 * n; i++) add({ x: T[0] + rr(-60, 60), y: T[1] - rr(40, 90), vx: rr(-30, 30), vy: rr(20, 70), l: rr(.7, 1.3), s: rr(3, 6), c: Math.random() < .5 ? '#ff9ac8' : '#c8ff9a', petal: 1 }); }
+    else if (t === 'Volt') { for (let b = 0; b < 3; b++) add({ l: .25 + b * .08, fn: (x, k) => boltPath(x, T[0] + rr(-20, 20), 0, T[0], T[1], k) }); for (let i = 0; i < 30 * n; i++) add({ x: T[0], y: T[1], vx: rr(-220, 220), vy: rr(-220, 120), g: 300, l: rr(.2, .5), s: rr(1.5, 3), c: '#fff7a0', add: 1 }); F.ar.classList.add('kc-flash'); setTimeout(() => F.ar.classList.remove('kc-flash'), 160); }
+    else if (t === 'Stone') { for (let i = 0; i < 12 * n; i++) add({ x: T[0] + rr(-40, 40), y: -10 - rr(0, 80), vx: rr(-10, 10), vy: rr(260, 380), l: .55, s: rr(8, 14), c: Math.random() < .5 ? '#9a8a70' : '#6d5f4b', sq: 1 }); setTimeout(() => { for (let i = 0; i < 16; i++) add({ x: T[0] + rr(-30, 30), y: T[1] + 30, vx: rr(-60, 60), vy: rr(-40, -5), l: 1, s: rr(8, 16), c: 'rgba(170,150,120,.45)', grow: 1 }); }, 380); }
+    else if (t === 'Shade') { for (let i = 0; i < 28 * n; i++) { const a0 = rr(0, 6.28), r0 = rr(40, 80); add({ l: rr(.5, .8), fn: (x, k) => { const a = a0 + k * 5, rad = r0 * (1 - k); x.globalCompositeOperation = 'lighter'; x.globalAlpha = 1 - k * .6; x.fillStyle = i % 2 ? '#a68cff' : '#5a2a9a'; x.beginPath(); x.arc(T[0] + Math.cos(a) * rad, T[1] + Math.sin(a) * rad * .6, 5 * (1 - k) + 2, 0, 6.28); x.fill(); } }); } }
+    else { add({ l: .35, fn: (x, k) => { x.globalAlpha = 1 - k; x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28, R = i % 2 ? 14 + k * 20 : 34 + k * 40; x.lineTo(T[0] + Math.cos(a) * R, T[1] + Math.sin(a) * R); } x.closePath(); x.fill(); } }); }
+  }
+  function banner(F, txt, cls) { const b = document.createElement('div'); b.className = 'kc-ban ' + (cls || ''); b.textContent = txt; F.ar.appendChild(b); setTimeout(() => b.remove(), 1200); }
+  async function play(el, side, st) { const f = st.fx; if (!f) return; const F = kfx(el); if (!F) return; const imgs = el.querySelectorAll('.mon'), foeImg = imgs[0], meImg = imgs[1], meSide = side === 'me', A = meSide ? meImg : foeImg, B = meSide ? foeImg : meImg, AC = centerOf(F, A), BC = centerOf(F, B); const wait = ms => new Promise(r => setTimeout(r, ms));
+    if (f.k === 'skip') { A.classList.add('st-zapjolt'); await wait(500); F.stop(); return; }
+    if (f.k === 'heal' || f.k === 'def') { for (let i = 0; i < 24; i++) F.add({ x: AC[0] + rr(-30, 30), y: AC[1] + rr(0, 30), vx: 0, vy: rr(-80, -30), l: rr(.6, 1), s: rr(2, 4), c: f.k === 'heal' ? '#9cffb0' : '#bfe0ff', add: 1 }); sfx('heal'); A.classList.add('kc-glow'); await wait(700); F.stop(); return; }
+    if (f.k === 'weak') { typeFx(F, 'Shade', AC, BC); sfx('magic'); await wait(650); F.stop(); return; }
+    A.classList.add(meSide ? 'kc-lunge-me' : 'kc-lunge-foe'); sfx('swing'); await wait(180); typeFx(F, f.t, AC, BC, f.e > 1); sfx(f.t === 'Plain' ? 'hit' : 'magic'); await wait(f.t === 'Stone' ? 380 : 220);
+    B.classList.add('kc-hit'); sfx('hit'); el.querySelector('.arena').classList.add('kc-shake');
+    if (f.crit) { for (let i = 0; i < 26; i++) F.add({ x: BC[0], y: BC[1], vx: rr(-260, 260), vy: rr(-260, 200), g: 200, l: rr(.3, .6), s: rr(1.5, 3), c: '#ffe27a', add: 1 }); banner(F, 'Critical!', 'crit'); }
+    if (f.e > 1) { F.add({ l: .6, fn: (x, k) => { x.globalCompositeOperation = 'lighter'; x.globalAlpha = 1 - k; x.strokeStyle = '#ffd84a'; x.lineWidth = 8 * (1 - k) + 1; x.beginPath(); x.arc(BC[0], BC[1], 20 + k * 110, 0, 6.28); x.stroke(); } }); setTimeout(() => banner(F, 'Super effective!', 'se'), f.crit ? 380 : 0); sfx('crystal'); }
+    const num = document.createElement('div'); num.className = 'kc-num' + (f.crit ? ' crit' : '') + (f.e > 1 ? ' se' : ''); num.textContent = f.dmg || ''; num.style.left = BC[0] + 'px'; num.style.top = (BC[1] - 30) + 'px'; F.ar.appendChild(num); setTimeout(() => num.remove(), 1000);
+    await wait(520); if (f.faint) { B.classList.add('kc-faint'); sfx('select'); await wait(700); } F.stop(); }
+  function intro(el, foeName) { return new Promise(res => { const o = document.createElement('div'); o.className = 'kc-intro'; o.innerHTML = '<i></i><i></i><i></i><b>' + esc(foeName) + '</b>'; el.appendChild(o); sfx('crystal'); setTimeout(() => { o.classList.add('out'); setTimeout(() => { o.remove(); res(); }, 350); }, 1100); }); }
   // ---- battle screen (wild = local, duel = stored game) ----
   function arena(el, side, foe, st, myTurn, onMove, title) {
     const a = side.list[side.i], b = foe.list[foe.i];
-    el.innerHTML = '<div class="arena"><div class="fz foe"><div class="hpw"><b>' + esc(b.nick) + '</b> <span class="xs">Lv ' + b.lv + '</span><div class="bar"><i style="width:' + Math.max(0, 100 * b.hp / b.s.hp) + '%"></i></div><span class="xs">' + Math.max(0, b.hp) + '/' + b.s.hp + '</span></div><img alt="' + esc(b.nick) + '" src="' + IMG(b.sp) + '" class="mon f"></div>' +
-      '<div class="fz me"><img alt="' + esc(a.nick) + '" src="' + IMG(a.sp) + '" class="mon m"><div class="hpw"><b>' + esc(a.nick) + '</b> <span class="xs">Lv ' + a.lv + '</span><div class="bar g"><i style="width:' + Math.max(0, 100 * a.hp / a.s.hp) + '%"></i></div><span class="xs">' + Math.max(0, a.hp) + '/' + a.s.hp + '</span></div></div></div>' +
+    const sc = c => { const z = (st.stat || {})[c._k], bb = (st.buf || {})[c._k] || {}; return (z ? '<span class="kc-chip ' + z + '">' + ({ burn: 'Burn', zap: 'Zap', seed: 'Seeded', soak: 'Soaked' })[z] + '</span>' : '') + (bb.d > 0 ? '<span class="kc-chip up">DEF up</span>' : '') + (bb.a < 0 ? '<span class="kc-chip dn">ATK down</span>' : ''); };
+    el.innerHTML = '<div class="arena kc-arena"><canvas class="kc-cv"></canvas><div class="fz foe"><div class="hpw"><b>' + esc(b.nick) + '</b> <span class="xs">Lv ' + b.lv + '</span><div class="bar"><i style="width:' + Math.max(0, 100 * b.hp / b.s.hp) + '%"></i></div><span class="xs">' + Math.max(0, b.hp) + '/' + b.s.hp + '</span><div class="kc-chips">' + sc(b) + '</div></div><img alt="' + esc(b.nick) + '" src="' + IMG(b.sp) + '" class="mon f' + ((st.stat || {})[b._k] ? ' st-' + st.stat[b._k] : '') + '"></div>' +
+      '<div class="fz me"><img alt="' + esc(a.nick) + '" src="' + IMG(a.sp) + '" class="mon m' + ((st.stat || {})[a._k] ? ' st-' + st.stat[a._k] : '') + '"><div class="hpw"><b>' + esc(a.nick) + '</b> <span class="xs">Lv ' + a.lv + '</span><div class="bar g"><i style="width:' + Math.max(0, 100 * a.hp / a.s.hp) + '%"></i></div><span class="xs">' + Math.max(0, a.hp) + '/' + a.s.hp + '</span><div class="kc-chips">' + sc(a) + '</div></div></div></div>' +
       '<div class="xs mut" style="margin:6px 0">' + esc(title || '') + ' · team ' + side.list.filter(x => x.hp > 0).length + ' vs ' + foe.list.filter(x => x.hp > 0).length + '</div>' +
       (myTurn ? '<div class="mgrid">' + a.moves.map(n => { const m = MV(a, n); return '<button class="btn g s mvb" data-m="' + esc(n) + '"><span class="ty" style="background:' + TY[m.t] + '">' + m.t + '</span> ' + esc(n) + '</button>'; }).join('') + '</div>' : '') +
       '<div class="log">' + (st.log || []).slice(-6).reverse().map(l => '<div>' + esc(l) + '</div>').join('') + '</div>';
     el.querySelectorAll('[data-m]').forEach(bt => bt.onclick = () => { el.querySelectorAll('[data-m]').forEach(x => x.disabled = true); onMove(bt.dataset.m); });
   }
   const prep = (list, k) => list.map((c, i) => Object.assign({}, c, { hp: c.hp == null ? c.s.hp : c.hp, _k: k + i }));
-  function step(st, me, them, mv, log) { const a = me.list[me.i], b = them.list[them.i]; hit(a, b, MV(a, mv), st, log); if (b.hp <= 0) { log.push(b.nick + ' fainted!'); const n = them.list.findIndex(x => x.hp > 0); if (n >= 0) { them.i = n; log.push(them.list[n].nick + ' steps up.'); } else return true; } return false; }
+  function step(st, me, them, mv, log) { const a = me.list[me.i], b = them.list[them.i]; st.stat = st.stat || {}; const sa = st.stat[a._k]; if (sa === 'zap' && Math.random() < 0.25) { st.fx = { k: 'skip', by: a._k }; log.push(a.nick + ' is zapped and can’t move!'); } else hit(a, b, MV(a, mv), st, log); if ((sa === 'burn' || sa === 'seed') && a.hp > 0) { const dd = Math.max(1, Math.round(a.s.hp / 16)); a.hp -= dd; log.push(a.nick + (sa === 'burn' ? ' is hurt by its burn.' : ' is drained by brambles.')); if (sa === 'seed') b.hp = Math.min(b.s.hp, b.hp + dd); if (a.hp <= 0) { a.hp = 1; } } if (b.hp <= 0) { st.fx && (st.fx.faint = 1); log.push(b.nick + ' fainted!'); const n = them.list.findIndex(x => x.hp > 0); if (n >= 0) { them.i = n; log.push(them.list[n].nick + ' steps up.'); } else return true; } return false; }
   function wild(main) {
     const team = dex.team.map(id => dex.roster.find(c => c.id === id)).filter(Boolean), avg = Math.round(team.reduce((s, c) => s + c.lv, 0) / team.length);
     const ks = Object.keys(SP), sp = ks[Math.floor(Math.random() * ks.length)], foeC = mkC(sp, Math.max(1, avg + Math.floor(Math.random() * 3) - 1));
@@ -118,29 +151,30 @@
     $(main, '#bk').onclick = () => view(main);
     const el = $(main, '#ar');
     const draw = (turn) => arena(el, me, them, st, turn, async mv => {
-      const L = st.log; if (step(st, me, them, mv, L)) return end(true); snd('hit'); draw(false);
-      setTimeout(() => { const b = them.list[them.i]; const pick = b.moves[Math.floor(Math.random() * b.moves.length)]; if (step(st, them, me, pick, L)) return end(false); snd('move'); draw(true); }, 700);
+      const L = st.log; const won = step(st, me, them, mv, L); await play(el, 'me', st); if (won) return end(true); draw(false);
+      setTimeout(async () => { const b = them.list[them.i]; const pick = b.moves[Math.floor(Math.random() * b.moves.length)]; const lost = step(st, them, me, pick, L); await play(el, 'foe', st); if (lost) return end(false); draw(true); }, 450);
     }, 'Wild encounter');
     const end = async won => {
       const L = st.log;
-      if (won) { const xp = 8 + foeC.lv * 3; team.forEach(c => gainXp(c, xp, L)); dex.coins += 10; L.push('Victory! +' + xp + ' XP each, +10 coins.'); snd('win');
+      const before = team.map(c => ({ c, lv: c.lv, p: c.xp / need(c.lv) }));
+      if (won) { const xp = 8 + foeC.lv * 3; team.forEach(c => gainXp(c, xp, L)); E5() && E5().reward && E5().reward('clash', 8); IC.pet && IC.pet.react && IC.pet.react('win'); dex.coins += 10; L.push('Victory! +' + xp + ' XP each, +10 coins.'); snd('win');
         if (dex.roster.length < 12 && Math.random() < 0.45) { const nc = mkC(sp, foeC.lv); dex.roster.push(nc); L.push(SP[sp].n + ' wants to join you! Added to your collection.'); } }
       else { L.push('Your team needs rest. +3 XP each for the effort.'); team.forEach(c => gainXp(c, 3, L)); snd('lose'); }
-      await saveDex(); el.innerHTML = '<div class="log big">' + L.slice(-8).map(l => '<div>' + esc(l) + '</div>').join('') + '</div><button class="btn" id="ok" style="margin-top:10px">Back to the league</button>'; $(el, '#ok').onclick = () => view(main);
+      await saveDex(); el.innerHTML = '<div class="kc-vic' + (won ? ' win' : '') + '"><h2>' + (won ? 'Victory!' : 'Your team needs rest') + '</h2>' + before.map(b0 => '<div class="kc-xprow"><img alt="" src="' + IMG(b0.c.sp) + '"><div style="flex:1;min-width:0"><b>' + esc(b0.c.nick) + '</b> <span class="xs">Lv ' + b0.c.lv + (b0.c.lv > b0.lv ? ' <span class="kc-up">LEVEL UP</span>' : '') + '</span><div class="xpb kc-xpb"><i style="width:' + Math.round((b0.c.lv > b0.lv ? 0 : b0.p) * 100) + '%" data-w="' + Math.round(100 * b0.c.xp / need(b0.c.lv)) + '"></i></div></div></div>').join('') + '</div><div class="log big">' + L.slice(-6).map(l => '<div>' + esc(l) + '</div>').join('') + '</div><button class="btn" id="ok" style="margin-top:10px">Back to the league</button>'; $(el, '#ok').onclick = () => view(main); if (won) { E5() && E5().music && E5().music.play('victory'); } setTimeout(() => el.querySelectorAll('.kc-xpb i').forEach(i => i.style.width = i.dataset.w + '%'), 120);
     };
-    draw(true);
+    draw(true); intro(el.querySelector('.arena') || el, 'A wild ' + SP[sp].n + ' appears!');
   }
   async function duel(main, g) {
     if (!dex) await loadDex();
     const meId = ui.me.id, seats = g.state.seats || {}, foeId = g.players.find(p => p !== meId);
-    main.innerHTML = '<div class="view"><div class="row"><button class="btn g s" id="bk">Game Night</button><span class="sp"></span>' + (g.players.includes(meId) && g.status !== 'done' ? '<button class="btn g s" id="lv">' + (g.status === 'open' && g.by === meId ? 'Cancel' : 'Forfeit') + '</button>' : '') + '</div><h1>Bramble duel</h1><div class="xs mut">' + g.players.map(p => esc((ui.mem(p) || {}).name || '?')).join(' vs ') + '</div><div class="card" id="ar"></div>' + ui.footer() + '</div>';
+    main.innerHTML = '<div class="view"><div class="row"><button class="btn g s" id="bk">Game Night</button><span class="sp"></span>' + (g.players.includes(meId) && g.status !== 'done' ? '<button class="btn g s" id="lv">' + (g.status === 'open' && g.by === meId ? 'Cancel' : 'Forfeit') + '</button>' : '') + '</div><h1>Kindred Clash duel</h1><div class="xs mut">' + g.players.map(p => esc((ui.mem(p) || {}).name || '?')).join(' vs ') + '</div><div class="card" id="ar"></div>' + ui.footer() + '</div>';
     $(main, '#bk').onclick = () => IC.go('play');
     const lv = $(main, '#lv'); if (lv) lv.onclick = async () => { if (!confirm(lv.textContent + '?')) return; await X().leave(g.id); IC.go('play'); };
     const el = $(main, '#ar');
     if (g.status === 'open') {
       if (g.players.includes(meId)) { el.innerHTML = '<div class="gstat">Waiting for ' + (g.invited.length ? esc((ui.mem(g.invited[0]) || {}).name || 'them') : 'someone') + ' to answer your challenge.</div>'; return poll(); }
       const team = dex ? dex.team.map(id => dex.roster.find(c => c.id === id)).filter(Boolean) : [];
-      el.innerHTML = '<div class="gstat">' + esc((ui.mem(g.by) || {}).name || '?') + ' challenges you with: ' + (seats[g.by].team || []).map(c => esc(c.nick) + ' Lv ' + c.lv).join(', ') + '</div>' + (team.length ? '<div>' + team.map(c => card(c, 1)).join('') + '</div><button class="btn" id="acc">Accept with my team</button>' : '<div class="sm">Pick your first creature in Bramble League first.</div><button class="btn" id="gl">Open Bramble League</button>');
+      el.innerHTML = '<div class="gstat">' + esc((ui.mem(g.by) || {}).name || '?') + ' challenges you with: ' + (seats[g.by].team || []).map(c => esc(c.nick) + ' Lv ' + c.lv).join(', ') + '</div>' + (team.length ? '<div>' + team.map(c => card(c, 1)).join('') + '</div><button class="btn" id="acc">Accept with my team</button>' : '<div class="sm">Pick your first creature in Kindred Clash first.</div><button class="btn" id="gl">Open Kindred Clash</button>');
       const acc = $(el, '#acc'); if (acc) acc.onclick = async () => { try { await X().join(g.id, { team: team.map(snap) }); snd('ok'); duel(main, await X().game(g.id)); } catch (e) { ui.toast(e.message); } };
       const gl = $(el, '#gl'); if (gl) gl.onclick = () => IC.go('critters');
       return;
@@ -150,12 +184,12 @@
     if (g.status === 'done') { el.innerHTML = '<div class="card res">' + (g.winner === meId ? '🏆 You won the duel! (+30 coins and XP for your team)' : g.winner ? esc((ui.mem(g.winner) || {}).name || '?') + ' won the duel.' : 'Duel over.') + '</div><div class="log big">' + (st.log || []).slice(-8).reverse().map(l => '<div>' + esc(l) + '</div>').join('') + '</div>'; if (dex) settle().catch(() => {}); return; }
     const mine = g.players.includes(meId) ? meId : g.players[0], other = g.players.find(p => p !== mine);
     arena(el, st.side[mine], st.side[other], st, g.turn === meId, async mv => {
-      const L = st.log; const won = step(st, st.side[meId], st.side[foeId], mv, L); snd('hit'); st.log = L.slice(-30);
+      const L = st.log; const won = step(st, st.side[meId], st.side[foeId], mv, L); await play(el, 'me', st); delete st.fx; st.log = L.slice(-30);
       try { await X().update(g, Object.assign({}, g.state, { bt: st }), won ? null : foeId, won ? 'done' : 'active', won ? meId : null); if (won) snd('win'); } catch (e) { ui.toast(e.message); }
       duel(main, await X().game(g.id));
     }, g.turn === meId ? 'Your move' : 'Waiting for ' + ((ui.mem(g.turn) || {}).name || '…'));
     poll();
     function poll() { clearInterval(IC.games._poll); IC.games._poll = setInterval(async () => { if (IC.games.cur !== g.id || !document.body.contains(el)) return clearInterval(IC.games._poll); const n = await X().game(g.id).catch(() => null); if (n && n.ver !== g.ver) { clearInterval(IC.games._poll); if (n.turn === meId) { snd('ok'); ui.toast('Your move!'); } duel(main, n); } }, 6000); }
   }
-  IC.critters = { view, duel, SP };
+  IC.critters = { view, duel, SP, TY, stats, mkC, MV, prep, snap, step, play, arena, intro, IMG, gainXp, need, loadDex: async () => { await loadDex(); return dex; }, saveDex: async d => { if (d) dex = d; await saveDex(); } };
 })();

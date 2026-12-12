@@ -63,7 +63,7 @@
     el._t = setInterval(() => { if (!el.isConnected) return clearInterval(el._t); if (slotOf() !== el._slot || theme() !== el.firstChild.dataset.themeTown) scene(el, (ui.members || []).filter(m => m.status === 'approved')); }, 20000);
   }
   // ---------- player card ----------
-  const GK = { kingsfall: 'Kingsfall', depth: 'Depth Charge', crawl: 'Lantern Crawl', critter: 'Bramble League' };
+  const GK = { kingsfall: 'Kingsfall', depth: 'Depth Charge', crawl: 'Lantern Crawl', critter: 'Kindred Clash' };
   async function card(id) {
     const m = ui.mem(id); if (!m) return; const me = ui.me.id, self = id === me;
     const [rows, reach] = await Promise.all([IC.pix.stats().catch(() => []), self ? true : IC.ext.canReach(id).catch(() => false)]);

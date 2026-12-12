@@ -9,7 +9,7 @@
   const ITEMS = { none: 'Nothing', wrench: 'Wrench', crowbar: 'Crowbar', lantern: 'Lantern', emberblade: 'Emberblade', rookshield: 'Rook Shield', harpoon: 'Harpoon', voltblaster: 'Volt Blaster', thornsword: 'Thorn Sword' };
   const HATS = { none: 'No hat', cap: 'Cap', beanie: 'Beanie', band: 'Headband', crown: 'Kingfall Crown' };
   const EXTRAS = { none: 'Nothing', goldchain: 'Gold Chain', wings: 'Bramble Wings' };
-  const HOW = { crowbar: 'Reach floor 2 in Lantern Crawl', lantern: 'Reach floor 4 in Lantern Crawl', emberblade: 'Reach floor 6 in Lantern Crawl', rookshield: 'Win 1 game of Kingsfall', crown: 'Win 3 games of Kingsfall', harpoon: 'Win 1 game of Depth Charge', voltblaster: 'Win 3 games of Depth Charge', thornsword: 'Win 1 Bramble League duel', wings: 'Win 3 Bramble League duels', goldchain: 'Finish 10 games of anything' };
+  const HOW = { crowbar: 'Reach floor 2 in Lantern Crawl', lantern: 'Reach floor 4 in Lantern Crawl', emberblade: 'Reach floor 6 in Lantern Crawl', rookshield: 'Win 1 game of Kingsfall', crown: 'Win 3 games of Kingsfall', harpoon: 'Win 1 game of Depth Charge', voltblaster: 'Win 3 games of Depth Charge', thornsword: 'Win 1 Kindred Clash duel', wings: 'Win 3 Kindred Clash duels', goldchain: 'Finish 10 games of anything' };
   const FREE = ['none', 'wrench', 'cap', 'beanie', 'band'];
   const DEF = { skin: 1, hair: 'short', hc: 1, shirt: 0, item: 'none', hat: 'none', extra: 'none' };
   const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
