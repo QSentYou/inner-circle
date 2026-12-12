@@ -134,3 +134,5 @@ body[data-tier=desktop] .sv-btns{display:none}
 .st-bond{display:flex;gap:3px}.st-bond i{width:14px;height:14px;border-radius:50%;background:#333;border:1px solid #666}.st-bond i.on{background:radial-gradient(#ffb3c8,#e0457a);border-color:#ff8ab0}
 .st-campimg{width:100%;border-radius:12px;max-height:180px;object-fit:cover}.st-talk{display:flex;gap:8px;flex-wrap:wrap}.st-tk{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:1px solid rgba(255,216,120,.25);border-radius:12px;padding:6px;color:inherit;cursor:pointer}.st-tk img{width:56px;height:72px;object-fit:cover;border-radius:8px}
 @media (min-width:900px){.st-comp{grid-template-columns:1fr 1fr}.st-port{bottom:170px}}
+/* 0.5.1 vanguard missions */
+.sv-mis{display:grid;gap:8px}.sv-mb{text-align:left;display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,216,120,.25);background:rgba(20,26,46,.85);color:inherit;cursor:pointer}.sv-mb.done{border-color:#5fe08a}.sv-load{display:grid;gap:10px}.sv-lw b{display:block;margin-bottom:4px}
