@@ -347,3 +347,4 @@ body[data-tier=desktop] .sv-btns{display:none}
 @keyframes kcEvoFrom{0%,30%{filter:brightness(1)}60%{filter:brightness(6) saturate(0)}100%{opacity:0;filter:brightness(8)}}@keyframes kcEvoTo{0%,55%{opacity:0;filter:brightness(8) saturate(0)}100%{opacity:1;filter:drop-shadow(0 0 22px rgba(255,220,140,.9))}}
 .kc-props{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}.kc-cine{min-height:380px}
 .kc-cine.evo{justify-content:flex-start;padding-top:150px}.kc-cimg.evo.to{top:150px;left:calc(50% - 75px)}.kc-cine.evo h2{margin-top:10px}
+.kc-trn-t{text-align:center;color:#e8c46a;font-weight:800;font-size:13px;letter-spacing:1px;margin:2px 0 6px;position:relative;z-index:2;text-shadow:0 1px 3px #000}

@@ -2,6 +2,14 @@
 
 Built on live main b56d51c (v050 applied). Status: **built, tested in demo mode, NOT pushed, NOT published, migrations NOT run.**
 
+## Kindred Clash increment 2 (on 9767b0f)
+- **Starter pick** now offers 7 kindred: the original three plus Lumifin, Quartzling, Galewisp and Dewvine.
+- **Evolution lines for every kindred** (22 lines, original names and art): Cindercrab > Infernocrab, Driftbell > Stormbell, Thornhog > Thornlord, Voltmoth > Tempestmoth, Cragdillo > Fortdillo, Duskowl > Duskarch, Frostail > Frostmantle, Mosshell > Elderhell, Zaphog > Thunderquill, Magmander > Volcander, Lilypip > Lotusire, Moonpaw > Moonstalker, Pebblepup > Monolith, Breezling > Zephyrhawk, Shroombun > Sporelord, Coralfin > Coralord, Sparkbug > Glowhornet, Nimbaa > Cumulram, Lumifin > Lumilord, Quartzling > Prismdrake, Galewisp > Stormtail, Dewvine > Glenstag. Evolves at Lv 14 with the evolve cinematic after a battle; +25% base stats, same moves plus a new Lv 18 signature move; shown in the Field guide; never appear as wild foes.
+- **Old saves migrate safely:** nothing is rewritten on load except that creatures already at Lv 14+ evolve once when the Kindred Clash home opens (cinematic, then saved). Nicknames you set are kept; unnamed ones take the new species name. The saved move list is untouched.
+- **Duel loser sees the final blow:** the finished-duel screen now shows the arena and replays the last move (with faint) once per game version.
+- **Trainer strip on the title screen** (level and title).
+- Gaps: both duelists need this version (an older client cannot load evolved species); Kindling pet keeps its own care-based evolution; no branching evolutions.
+
 ## Kindred Clash increment (on 5617f25)
 - **Duels animate both sides:** the opponent's last move now replays on your screen (stored move effect plus who made it, played once per game version), and each move has a wind-up, impact, hit flash, knockback, damage number and faint. Old duels still load.
 - **Original SFX** (procedural WebAudio, respects the volume setting): a sound per move type (Ember, Tide, Bloom, Volt, Stone, Shade, Plain), wind-up, hit, crit, super effective, heal, faint, level-up, bond, evolve.
