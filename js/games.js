@@ -185,13 +185,17 @@
       return;
     }
     const f = st.foe, myTurn = g.status === 'active' && g.turn === me, p = st.party[me];
-    el.innerHTML = '<div class="crawl"><div class="foe"><img alt="" src="img/px/' + f.k + '.webp"><div style="flex:1"><b>Floor ' + st.floor + ' · ' + esc(f.n) + '</b><div class="bar"><i style="width:' + Math.max(0, 100 * f.hp / f.max) + '%"></i></div><div class="xs mut">' + Math.max(0, f.hp) + ' / ' + f.max + ' HP · hits for d4+' + f.atk + '</div></div></div>' +
-      '<div class="party">' + Object.entries(st.party).map(([id, h]) => { const c = CLS[h.cls]; return '<div class="hero' + (g.turn === id ? ' on' : '') + (h.hp <= 0 ? ' down' : '') + '"><img alt="" src="img/px/' + c.img + '.webp"><b>' + esc(nm(id)) + '</b><span class="xs mut">' + c.n + ' · ' + Math.max(0, h.hp) + '/' + h.max + (h.guard ? ' · 🛡' + h.guard : '') + '</span><div class="bar g"><i style="width:' + Math.max(0, 100 * h.hp / h.max) + '%"></i></div></div>'; }).join('') + '</div>' +
-      (myTurn && p && p.hp > 0 ? '<div class="row wrap acts2"><button class="btn s" data-a="atk">Strike (d6+1)</button><button class="btn g s" data-a="grd">Guard (+3)</button><button class="btn g s" data-a="sp">' + CLS[p.cls].sp + '</button></div><div class="xs mut">' + CLS[p.cls].ds + '</div>' : g.status === 'done' ? '' : '<div class="gstat">' + (g.turn ? 'Waiting for ' + esc(nm(g.turn)) + '…' : '') + '</div>') +
-      '<div class="log">' + st.log.slice(-8).reverse().map(l => '<div>' + esc(l).replace(/\{@([0-9a-zA-Z_-]+)\}/g, (_, id) => esc(nm(id))) + '</div>').join('') + '</div></div>';
-    el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+    const sprOf = id => { try { return IC.pix2.render(IC.pix.spec(id), 2, 3); } catch (e) { return 'img/px/' + CLS[st.party[id].cls].img + '.webp'; } };
+    const pct = (a, b) => Math.max(0, Math.min(100, 100 * a / b));
+    const lcls = l => /falls|Victory/.test(l) ? 'win' : /hits \{@/.test(l) ? 'foe' : /patches/.test(l) ? 'heal' : /braces|barricade/.test(l) ? 'grd' : /for \d+/.test(l) ? 'atk' : 'info';
+    el.innerHTML = '<div class="lc"><div class="lc-stage"><canvas class="lc-floor" aria-hidden="true"></canvas><div class="lc-top"><b>Floor ' + st.floor + ' / 6 · ' + esc(f.n) + '</b><div class="lc-hp"><i style="width:' + pct(f.hp, f.max) + '%"></i></div><small>' + Math.max(0, f.hp) + ' / ' + f.max + ' HP · hits for d4+' + f.atk + '</small></div>' +
+      '<img class="lc-foe' + (f.hp <= 0 ? ' dead' : '') + '" alt="' + esc(f.n) + '" src="img/px/' + f.k + '.webp"><div class="lc-fx"></div>' +
+      '<div class="lc-party">' + Object.entries(st.party).map(([id, h]) => '<div class="lc-h' + (g.turn === id ? ' on' : '') + (h.hp <= 0 ? ' down' : '') + '" data-h="' + esc(id) + '"><img alt="" src="' + sprOf(id) + '"><b class="ell">' + esc(nm(id)) + '</b><span>' + CLS[h.cls].n + '</span><div class="lc-hb"><i style="width:' + pct(h.hp, h.max) + '%"></i></div><small>' + Math.max(0, h.hp) + '/' + h.max + (h.guard ? ' · guard ' + h.guard : '') + '</small></div>').join('') + '</div></div>' +
+      (g.status === 'active' ? '<div class="lc-timer" aria-hidden="true"><i></i></div><div class="lc-tt xs mut"></div>' : '') +
+      (myTurn && p && p.hp > 0 ? '<div class="lc-acts"><button class="btn s" data-a="atk">Strike<small>d6+1</small></button><button class="btn g s" data-a="grd">Guard<small>+3 block</small></button><button class="btn g s" data-a="sp">' + CLS[p.cls].sp + '<small>' + CLS[p.cls].ds + '</small></button></div>' : g.status === 'done' ? '<div class="lc-end">' + (f.hp <= 0 ? 'Victory! The crew climbs out into the dawn.' : 'The lantern goes out on floor ' + st.floor + '.') + '</div>' : '<div class="gstat">' + (g.turn ? 'Waiting for ' + esc(nm(g.turn)) + '…' : '') + '</div>') +
+      '<div class="lc-feed" aria-live="polite">' + st.log.slice(-8).reverse().map(l => '<div class="lc-l ' + lcls(l) + '">' + esc(l).replace(/\{@([0-9a-zA-Z_-]+)\}/g, (_, id) => '<b>' + esc(nm(id)) + '</b>') + '</div>').join('') + '</div></div>';
+    const doAct = (a) => { if (doAct.done) return; doAct.done = 1; clearInterval(LC.tm);
       const n = JSON.parse(JSON.stringify(st)), P = n.party, F = n.foe, h = P[me], who = '{@' + me + '}', L = [];
-      const a = b.dataset.a;
       if (a === 'atk') { const v = d(6) + 1; F.hp -= v; L.push(who + ' strikes for ' + v + '.'); snd('hit'); }
       else if (a === 'grd') { h.guard += 3; L.push(who + ' braces (guard ' + h.guard + ').'); snd('move'); }
       else if (h.cls === 'scav') { const v = d(6) + d(6) + 2; F.hp -= v; L.push(who + ' smashes for ' + v + '!'); snd('hit'); }
@@ -211,7 +215,40 @@
       if (status === 'active') { const order = g.players.filter(id => P[id] && P[id].hp > 0); const i = order.indexOf(me); next = order[(i + 1) % order.length] || order[0]; }
       n.log = n.log.concat(L).slice(-40);
       cx.act(n, next, status, status === 'done' && F.hp <= 0 ? me : null);
-    });
+    };
+    el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => doAct(b.dataset.a));
+    lcAnim(el, g, st, myTurn, p, doAct);
+  }
+
+  // 0.5.1 D: Lantern Crawl dungeon view, animated hits, damage numbers, shake, loot wobble, 20 s turn timer with AI
+  const LC = { seen: {}, tm: 0, raf: 0 };
+  function lcAnim(el, g, st, myTurn, p, doAct) {
+    const E = IC.engine, stage = el.querySelector('.lc-stage'), cv = el.querySelector('.lc-floor'), fx = el.querySelector('.lc-fx'), foe = el.querySelector('.lc-foe'); if (!stage || !cv) return;
+    cancelAnimationFrame(LC.raf); const x = cv.getContext('2d'); let last = 0;
+    const floor = t => { if (!cv.isConnected) return; LC.raf = requestAnimationFrame(floor); if (t - last < 50) return; last = t; const W = stage.clientWidth, H = stage.clientHeight; if (cv.width !== W) { cv.width = W; cv.height = H; }
+      x.fillStyle = '#0b0a10'; x.fillRect(0, 0, W, H); const hz = H * .3, rows = 9;
+      for (let r = 0; r < rows; r++) { const y0 = hz + (H - hz) * Math.pow(r / rows, 1.6), y1 = hz + (H - hz) * Math.pow((r + 1) / rows, 1.6), k0 = .25 + .75 * r / rows, k1 = .25 + .75 * (r + 1) / rows; for (let c = -6; c < 6; c++) { const xa = W / 2 + c * W * .16 * k0, xb = W / 2 + (c + 1) * W * .16 * k0, xc = W / 2 + (c + 1) * W * .16 * k1, xd = W / 2 + c * W * .16 * k1; x.beginPath(); x.moveTo(xa, y0); x.lineTo(xb, y0); x.lineTo(xc, y1); x.lineTo(xd, y1); x.closePath(); const v = 34 + ((r * 7 + c * 13) & 7) * 3; x.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v + 6) + ')'; x.fill(); x.strokeStyle = 'rgba(0,0,0,.55)'; x.stroke(); } }
+      x.fillStyle = '#16131c'; x.fillRect(0, 0, W, hz); for (let i = 0; i < 14; i++) { x.fillStyle = i & 1 ? '#221d29' : '#1c1823'; x.fillRect(i * W / 14, hz - 26 - (i % 3) * 8, W / 14 - 2, 22); }
+      const fl = .85 + .15 * Math.sin(t / 130) * Math.sin(t / 47), gr = x.createRadialGradient(W / 2, H * .62, 10, W / 2, H * .62, W * .7 * fl); gr.addColorStop(0, 'rgba(255,190,90,.30)'); gr.addColorStop(.5, 'rgba(255,140,50,.08)'); gr.addColorStop(1, 'rgba(0,0,0,.6)'); x.fillStyle = gr; x.fillRect(0, 0, W, H);
+      [[.08, hz - 40], [.92, hz - 40]].forEach(([tx, ty]) => { const fx2 = tx * W, f2 = 6 + 2 * Math.sin(t / 60 + tx * 9); const g2 = x.createRadialGradient(fx2, ty, 1, fx2, ty, 40); g2.addColorStop(0, 'rgba(255,200,110,.9)'); g2.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = g2; x.beginPath(); x.arc(fx2, ty, 40, 0, 7); x.fill(); x.fillStyle = '#ffd27a'; x.fillRect(fx2 - 2, ty - f2, 4, f2); });
+    };
+    LC.raf = requestAnimationFrame(floor);
+    const num = (tgt, txt, c) => { if (!tgt) return; const r = stage.getBoundingClientRect(), b = tgt.getBoundingClientRect(), d = document.createElement('span'); d.className = 'lc-num'; d.style.color = c; d.textContent = txt; d.style.left = (b.left - r.left + b.width / 2) + 'px'; d.style.top = (b.top - r.top + b.height * .2) + 'px'; fx.appendChild(d); setTimeout(() => d.remove(), 1100); };
+    const hit = (tgt, cl) => { if (!tgt) return; tgt.classList.remove(cl); void tgt.offsetWidth; tgt.classList.add(cl); };
+    const shake = () => hit(stage, 'lc-shake');
+    const lines = st.log || [], seen = LC.seen[g.id], fresh = seen == null ? [] : lines.slice(Math.max(0, seen - (lines.length >= 40 ? 0 : 0)));
+    LC.seen[g.id] = lines.length;
+    fresh.slice(-4).forEach((l, i) => setTimeout(() => {
+      let m;
+      if ((m = /^\{@([\w-]+)\} .* for (\d+)/.exec(l)) && !/patches/.test(l)) { const h = el.querySelector('.lc-h[data-h="' + m[1] + '"]'); hit(h, 'lunge'); setTimeout(() => { hit(foe, 'hurt'); num(foe, '-' + m[2], /crit/.test(l) ? '#ffd24a' : '#fff'); shake(); try { E.sfx('hit'); } catch (e) { } }, 220); }
+      else if ((m = /hits \{@([\w-]+)\} for (\d+)/.exec(l))) { hit(foe, 'lunge2'); const h = el.querySelector('.lc-h[data-h="' + m[1] + '"]'); setTimeout(() => { hit(h, 'hurt'); num(h, '-' + m[2], '#ff6a5a'); shake(); }, 240); }
+      else if ((m = /patches up an ally \(\+(\d+)\)/.exec(l))) { el.querySelectorAll('.lc-h:not(.down)').forEach(h => hit(h, 'heal')); num(el.querySelector('.lc-party'), '+' + m[1], '#7dffa0'); }
+      else if (/ falls!/.test(l)) { hit(foe, 'dead'); try { const it = E.roll(st.floor >= 6 ? 4 : .4 + st.floor * .1); const r = stage.getBoundingClientRect(), b = foe.getBoundingClientRect(); E.drop(stage, b.left - r.left + b.width / 2, b.top - r.top + b.height * .6, it, 'Lantern Crawl'); } catch (e) { } }
+    }, i * 650));
+    // turn timer: 20 s, then the AI plays your turn
+    clearInterval(LC.tm); const bar = el.querySelector('.lc-timer i'), tt = el.querySelector('.lc-tt'); if (!bar || g.status !== 'active') return;
+    const t0 = Date.now(), T = 20000;
+    LC.tm = setInterval(() => { if (!el.isConnected) return clearInterval(LC.tm); const left = Math.max(0, T - (Date.now() - t0)); bar.style.width = (100 * left / T) + '%'; if (tt) tt.textContent = myTurn ? 'Your turn · the lantern AI plays for you in ' + Math.ceil(left / 1000) + ' s' : ''; if (left <= 0) { clearInterval(LC.tm); if (myTurn && p && p.hp > 0) { const low = Object.values(st.party).some(h => h.hp > 0 && h.hp / h.max < .4); doAct(p.cls === 'medic' && low ? 'sp' : (p.cls === 'scav' || p.cls === 'hunter') ? 'sp' : p.hp / p.max < .35 ? 'grd' : 'atk'); } } }, 250);
   }
 
   // ---------- hub ----------
