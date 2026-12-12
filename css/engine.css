@@ -317,3 +317,5 @@ body[data-tier=desktop] .sv-btns{display:none}
 .sv-title{background:#07090c}.sv-title .sb-logo h1{font-size:clamp(34px,9vw,70px);letter-spacing:4px;background:linear-gradient(180deg,#fff,#cfd8e4 50%,#6f7f94);-webkit-background-clip:text;background-clip:text}
 .sv-title .sb-logo span{color:#ffb86a}.sv-title .sb-b:first-child{background:linear-gradient(180deg,#8a4a14,#4a2208)}
 .sv-amb{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.kc-title{background:#08100c}.kc-title .sb-logo h1{background:linear-gradient(180deg,#fff,#c8f0a0 50%,#4a9a3a);-webkit-background-clip:text;background-clip:text}.kc-title .sb-logo span{color:#ffd77a}.kc-title .sb-b:first-child{background:linear-gradient(180deg,#2f7a3a,#124a22)}
+.kc-back{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}.kc-amb{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}

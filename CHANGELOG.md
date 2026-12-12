@@ -113,7 +113,12 @@ The wax seal plus the "Inner Circle" script in red #7D1415 with a faint golden o
   - Its own title screen with a biome-tinted night scene, drifting embers or snow, fog and flickering braziers, plus an original driving title theme (procedural).
   - Menu: Deploy/Continue (shows missions cleared and the next one), Missions, How to Play and Settings (music, SFX, mute, ambient effects).
   - Progression: missions unlock in order, so you clear one to open the next. Best clear times are saved per mission and shown in the mission list.
-  - In play, each mission gets an ambience layer matched to its biome: embers for ash and volcanic, snow for the frozen ridge, drifting dust for the salt flats.
+  - In play, each mission gets an ambience layer matched to its biome: embers for ash and volcanic, snow for the frozen ridge, rain for the salt flats.
+- **Kindred Clash standalone polish:**
+  - Its own title screen with a moonlit parallax scene, embers, fog and your crew walking by, plus an original procedural theme.
+  - Menu: Begin or Continue (shows kindred owned, top level and your wins and losses), How to Play and Settings (music, SFX, mute, arena effects, show-title toggle).
+  - Battle arenas get a layered parallax backdrop (sky, moon, ridges, torch flicker) chosen per opponent, with fog and drifting embers over the battle.
+  - Progression is the existing saved roster, levels, moves and win/loss record (server when connected, on-device in demo). Nothing about it changed, so saves keep working.
 - **Gaps work (G):**
   - G4: the Shardbound board is bigger and brighter on phones, folded and unfolded.
   - G3: Shardbound hotkeys (M move, A attack, 1–4 skills, W wait, Q/E turn, T tilt, H help).
@@ -174,6 +179,7 @@ The wax seal plus the "Inner Circle" script in red #7D1415 with a faint golden o
 - `avatar_v2` is readable by any signed-in member, the same as `pixel_avatars`.
 - Shardbound: the board tiles, props and sprites themselves are unchanged. The richer look comes from the backdrop, weather and lighting layers. The save is on-device only.
 - Vanguard: the battlefield itself keeps its 0.5.1 ground, props and lighting. The new work is the title, progression and ambience layer. Background battles were already in. Progress saves on the device only.
+- Kindred Clash: arenas share the Shardbound ambience engine, so the backdrop style is the same family. Duels still animate only your own move.
 - Photo Walls hold photos only. Video uploads aren't supported by Photos yet, so videos stay in Feed posts.
 - The Courier reads what the app already loads (posts, photos, members, on-device trophies and Card Table stats). Online game results from other members aren't in it yet.
 - Co-op and the migrations have not been tested against the live backend.
