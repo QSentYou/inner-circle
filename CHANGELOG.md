@@ -143,7 +143,7 @@ The wax seal plus the "Inner Circle" script in red #7D1415 with a faint golden o
   - they cover hundreds of random AI games per game: card conservation, legal moves only, turn order, scoring and win detection
 - Headless Chrome in demo mode at cover (360), inner (880) and desk (1280): camera, FX, Kindred Clash, story, Vanguard missions, pet, wordmark/other apps, creator, DM scene, Lantern Crawl, Card Table, Photo Walls and the Paper Stand/Courier. Results: 0 page errors.
 
-## Deferred to 0.5.2
+## Still in progress for 0.5.1
 - G1: the flow sweep beyond the screens touched in 0.5.1.
 - G2: porting Raid, Idle Karaoke, Luna Game Night and the older mini-games onto the shared engine.
 - G3: desktop side-by-side panels and higher-res art tiers. Shardbound hotkeys shipped.
