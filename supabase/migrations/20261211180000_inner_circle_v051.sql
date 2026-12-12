@@ -43,3 +43,25 @@ grant execute on function public.pet_get(uuid) to authenticated;
 
 alter table public.trophies drop constraint if exists trophies_kind_check;
 alter table public.trophies add constraint trophies_kind_check check (kind in ('drop', 'boss', 'mission', 'pet'));
+
+-- 3) Pixel character creator (avatar v2 layers: body, face, hair, beard, clothing layers). Old pixel_avatars stay as they are.
+create table if not exists public.avatar_v2 (
+  member uuid primary key references auth.users(id) on delete cascade,
+  spec jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.avatar_v2 enable row level security;
+drop policy if exists avatar_v2_read on public.avatar_v2;
+create policy avatar_v2_read on public.avatar_v2 for select to authenticated using (true);
+revoke insert, update, delete on public.avatar_v2 from anon, authenticated;
+create or replace function public.avatar_v2_save(p_spec jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  if p_spec is null or jsonb_typeof(p_spec) <> 'object' or length(p_spec::text) > 1200 then raise exception 'bad avatar'; end if;
+  insert into public.avatar_v2 (member, spec, updated_at) values (me, p_spec, now())
+  on conflict (member) do update set spec = excluded.spec, updated_at = now();
+end $$;
+revoke all on function public.avatar_v2_save(jsonb) from public;
+grant execute on function public.avatar_v2_save(jsonb) to authenticated;
