@@ -185,6 +185,7 @@
       return;
     }
     const f = st.foe, myTurn = g.status === 'active' && g.turn === me, p = st.party[me];
+    try { IC.lcTitle && IC.lcTitle(g, st); } catch (e) { }
     const sprOf = id => { try { return IC.pix2.render(IC.pix.spec(id), 2, 3); } catch (e) { return 'img/px/' + CLS[st.party[id].cls].img + '.webp'; } };
     const pct = (a, b) => Math.max(0, Math.min(100, 100 * a / b));
     const lcls = l => /falls|Victory/.test(l) ? 'win' : /hits \{@/.test(l) ? 'foe' : /patches/.test(l) ? 'heal' : /braces|barricade/.test(l) ? 'grd' : /for \d+/.test(l) ? 'atk' : 'info';
@@ -228,7 +229,11 @@
     const floor = t => { if (!cv.isConnected) return; LC.raf = requestAnimationFrame(floor); if (t - last < 50) return; last = t; const W = stage.clientWidth, H = stage.clientHeight; if (cv.width !== W) { cv.width = W; cv.height = H; }
       x.fillStyle = '#0b0a10'; x.fillRect(0, 0, W, H); const hz = H * .3, rows = 9;
       for (let r = 0; r < rows; r++) { const y0 = hz + (H - hz) * Math.pow(r / rows, 1.6), y1 = hz + (H - hz) * Math.pow((r + 1) / rows, 1.6), k0 = .25 + .75 * r / rows, k1 = .25 + .75 * (r + 1) / rows; for (let c = -6; c < 6; c++) { const xa = W / 2 + c * W * .16 * k0, xb = W / 2 + (c + 1) * W * .16 * k0, xc = W / 2 + (c + 1) * W * .16 * k1, xd = W / 2 + c * W * .16 * k1; x.beginPath(); x.moveTo(xa, y0); x.lineTo(xb, y0); x.lineTo(xc, y1); x.lineTo(xd, y1); x.closePath(); const v = 34 + ((r * 7 + c * 13) & 7) * 3; x.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v + 6) + ')'; x.fill(); x.strokeStyle = 'rgba(0,0,0,.55)'; x.stroke(); } }
-      x.fillStyle = '#16131c'; x.fillRect(0, 0, W, hz); for (let i = 0; i < 14; i++) { x.fillStyle = i & 1 ? '#221d29' : '#1c1823'; x.fillRect(i * W / 14, hz - 26 - (i % 3) * 8, W / 14 - 2, 22); }
+      x.fillStyle = '#16131c'; x.fillRect(0, 0, W, hz);
+      for (let q = 0; q < 5; q++) { const px = ((q * .26 + .04) * W + Math.sin(t / 2600 + q) * 10) , ph = hz - 6; x.fillStyle = '#0f0c15'; x.fillRect(px, 6, 22, ph); x.fillStyle = '#1e1928'; x.fillRect(px - 4, 6, 30, 8); x.fillRect(px - 4, ph - 6, 30, 10); x.fillStyle = 'rgba(255,255,255,.04)'; x.fillRect(px + 3, 14, 4, ph - 20); }
+      x.fillStyle = 'rgba(190,170,220,.05)'; for (let q = 0; q < 3; q++) x.fillRect(0, hz - 30 + q * 10 + Math.sin(t / 1800 + q) * 4, W, 14); for (let i = 0; i < 14; i++) { x.fillStyle = i & 1 ? '#221d29' : '#1c1823'; x.fillRect(i * W / 14, hz - 26 - (i % 3) * 8, W / 14 - 2, 22); }
+      for (let q = 0; q < 26; q++) { const mx = (q * 97.3 + t * .01 * (1 + q % 3)) % W, my = (q * 53.7 - t * .008 * (1 + q % 2) + H * 4) % H; x.fillStyle = 'rgba(255,220,160,' + (.12 + .1 * Math.sin(t / 400 + q)) + ')'; x.fillRect(mx, my, 2, 2); }
+      [[.3, .46], [.7, .5]].forEach(([bx, by]) => { const X = bx * W, Y = by * H + (hz > 0 ? 0 : 0); x.fillStyle = '#d9d2c0'; x.fillRect(X, Y, 14, 4); x.fillRect(X + 4, Y - 3, 5, 3); x.fillRect(X + 11, Y + 2, 7, 2); });
       const fl = .85 + .15 * Math.sin(t / 130) * Math.sin(t / 47), gr = x.createRadialGradient(W / 2, H * .62, 10, W / 2, H * .62, W * .7 * fl); gr.addColorStop(0, 'rgba(255,190,90,.30)'); gr.addColorStop(.5, 'rgba(255,140,50,.08)'); gr.addColorStop(1, 'rgba(0,0,0,.6)'); x.fillStyle = gr; x.fillRect(0, 0, W, H);
       [[.08, hz - 40], [.92, hz - 40]].forEach(([tx, ty]) => { const fx2 = tx * W, f2 = 6 + 2 * Math.sin(t / 60 + tx * 9); const g2 = x.createRadialGradient(fx2, ty, 1, fx2, ty, 40); g2.addColorStop(0, 'rgba(255,200,110,.9)'); g2.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = g2; x.beginPath(); x.arc(fx2, ty, 40, 0, 7); x.fill(); x.fillStyle = '#ffd27a'; x.fillRect(fx2 - 2, ty - f2, 4, f2); });
     };

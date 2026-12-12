@@ -1,0 +1,22 @@
+// 0.5.1 Lantern Crawl standalone polish: title screen (deepest floor, best runs), original theme, settings, how-to-play.
+(function () {
+  'use strict';
+  var SB = IC.sbTitle; if (!SB) return;
+  var E = IC.engine, esc = IC.ui.esc, K = 'lc.prog', CH = [[45, 52, 57, 60], [43, 50, 55, 59], [41, 48, 53, 57], [43, 50, 55, 62]];
+  var get = function (k, d) { try { var v = JSON.parse(localStorage.getItem('ic.v1.' + k)); return v == null ? d : v; } catch (e) { return d; } }, put = function (k, v) { try { localStorage.setItem('ic.v1.' + k, JSON.stringify(v)); } catch (e) { } };
+  var shown = false, seen = {};
+  function prog() { return Object.assign({ deepest: 0, runs: [] }, get(K, {})); }
+  function record(g, st) { var p = prog(); if (st.floor > p.deepest) p.deepest = st.floor; if (g.status === 'done' && !seen[g.id]) { seen[g.id] = 1; if (!p.runs.some(function (r) { return r.id === g.id; })) { p.runs.push({ id: g.id, floor: st.floor, won: st.foe && st.foe.hp <= 0 && st.floor >= 6, party: Object.keys(st.party || {}).length, at: Date.now() }); p.runs = p.runs.sort(function (a, b) { return b.floor - a.floor || b.at - a.at; }).slice(0, 10); } } put(K, p); }
+  function how() { IC.ui.modal('<div class="sb-how"><h2>How to Play</h2><h3>The descent</h3><p>Take your party six floors down. Each floor has one foe. Beat it and the living heal 6 HP before the next.</p><h3>Your turn</h3><p><b>Strike</b> deals d6+1. <b>Guard</b> adds 3 block. Each class has a special: Scavenger smashes, Medic heals, Hunter fires aimed bolts, Mechanic rigs a barricade for the whole party.</p><h3>Turns</h3><p>Players take turns. If you wait 20 seconds, the lantern AI plays your turn so the party keeps moving.</p><h3>Loot</h3><p>A fallen foe can drop loot. Tap it to wobble it into your bag.</p><h3>Records</h3><p>Your deepest floor and best runs are saved on this device.</p></div>'); }
+  function settings() { var v = E.vol(), s = get('lc.set', { title: true });
+    IC.ui.modal('<div class="sb-set"><h2>Settings</h2><label>Music <input type="range" min="0" max="1" step="0.05" id="lcmu" value="' + v.music + '"></label><label>Sound effects <input type="range" min="0" max="1" step="0.05" id="lcsf" value="' + v.sfx + '"></label><label class="sb-row"><input type="checkbox" id="lcmt"' + (v.mute ? ' checked' : '') + '> Mute all sound</label><label class="sb-row"><input type="checkbox" id="lcti"' + (s.title === false ? '' : ' checked') + '> Show the title screen when I open Lantern Crawl</label></div>');
+    var md = document.querySelector('.ov .sb-set');
+    md.querySelector('#lcmu').oninput = function (e) { put('vmusic', +e.target.value); }; md.querySelector('#lcsf').oninput = function (e) { put('vsfx', +e.target.value); }; md.querySelector('#lcmt').onchange = function (e) { put('vmute', e.target.checked); };
+    md.querySelector('#lcti').onchange = function (e) { put('lc.set', { title: e.target.checked }); }; }
+  function title() { var p = prog(), best = p.runs[0], host = document.createElement('div'); host.className = 'sb-title lc-title';
+    host.innerHTML = '<canvas class="sb-cv" aria-hidden="true"></canvas><div class="sb-logo"><small>Six floors. One lantern.</small><h1>LANTERN</h1><span>CRAWL</span></div><div class="sb-menu"><button class="sb-b" data-m="go">' + (p.deepest ? 'Continue' : 'Descend') + '<small>' + (p.deepest ? 'Deepest floor ' + p.deepest + ' of 6' + (best ? ' · best run: floor ' + best.floor + (best.won ? ' (cleared)' : '') : '') + ' · ' + p.runs.length + ' runs' : 'Light the lantern and go down') + '</small></button><button class="sb-b" data-m="how">How to Play</button><button class="sb-b" data-m="set">Settings</button></div><div class="sb-foot">Your records save automatically on this device.</div>';
+    document.body.appendChild(host); SB.scene(host.querySelector('.sb-cv'), 'title', { pal: ['#0c0a12', '#2a1a2a', '#c8742a'], weather: 'embers' }); if (SB.vol() > 0) SB.musicStart(CH, .62);
+    var leave = function () { try { SB.musicStop(); } catch (e) { } host.classList.add('out'); setTimeout(function () { host.remove(); }, 450); };
+    host.querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { try { E.sfx('select'); } catch (e) { } var m = b.dataset.m; if (m === 'go') leave(); else if (m === 'how') how(); else settings(); }; }); }
+  IC.lcTitle = function (g, st) { record(g, st); if (!shown && get('lc.set', {}).title !== false) { shown = true; title(); } };
+})();
