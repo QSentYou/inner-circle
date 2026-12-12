@@ -2,6 +2,11 @@
 
 Built on live main b56d51c (v050 applied). Status: **built, tested in demo mode, NOT pushed, NOT published, migrations NOT run.**
 
+## G1 flow sweep, increment 2 (on c960421)
+- **(a) Intermittent "reading 'style' of null":** traced to the raid screen's delayed repaint. Pressing Skill schedules a repaint 3 seconds later, which ran on the raid's elements after leaving the raid. The repaint now returns early when the raid is no longer on screen (js/v048.js). No new error appeared in the rerun of the sweep pass, and the Skill-then-leave check was clean.
+- **(b) Second-level sweep, partial:** the pass reran at 360 px (qa/sweep2.mjs, qa/sweep2.json) and again hit its time limit after the four chart second-level screens (Town and profiles). No new dead controls, errors, or sideways scroll were found there. The standalone games' menus past their first screen were attempted with a separate script, which crashed on a detached frame and produced no results.
+- Left: second-level screens from feed, photos, journal, chat, ask, play, more and the other top screens; standalone game menus (Karaoke, Vanguard, Shardbound, Kindred Clash, Card Table) past the first screen; live-backend paths.
+
 ## G1 flow sweep, increment 1 (on a9500ce)
 One scripted headless pass at 360 px in demo mode (script and raw log in qa/): 457 taps over 36 screens (Chart with header, Feed, Photos, Star Log/Journal, Chat, Ask, Play and its games, More, Command/Me, Circles, Family, Other apps, Karaoke, Vanguard, Raid, Card Table, Kindred Clash, Saga, DMs, Admin, plus the first level of screens each opened), 47 destructive or native controls skipped on purpose.
 - Dead controls: none real. 21 flagged were false positives: sort and mood dropdowns (a dropdown tap opens natively), Depth Charge water cells during fleet placement (tap a ship to turn it), and Vanguard Zoom (canvas only).

@@ -263,7 +263,7 @@
       '<div class="card"><b>Daily quests</b><div class="rq"></div></div><div class="card"><b>Your raid rewards</b><div class="rrew sm"></div><div class="xs mut">Gear rewards unlock in the avatar creator. Titles show on your player card.</div></div>' + IC.ui.footer() + '</div>';
     var $ = function (s) { return main.querySelector(s); };
     $('#bk').onclick = function () { IC.go('saga'); };
-    function paint() {
+    function paint() { if (!$('.rhp i')) return; // the player left the raid before a delayed repaint
       var pct = Math.max(0, raid.hp / raid.max_hp * 100); $('.rhp i').style.width = pct + '%'; $('.rhp b').textContent = raid.hp.toLocaleString() + ' / ' + raid.max_hp.toLocaleString();
       $('.rparty').innerHTML = raid.party.slice(0, 6).map(function (id) { var m = IC.ui.mem(id) || { name: 'Hero' }; return '<span class="rpm"><img alt="" src="' + IC.sprite.url(IC.pix.spec(id), 'F', 0) + '"><i class="ell">' + esc(m.name) + '</i><em>' + ((raid.dmg || {})[id] || 0) + '</em></span>'; }).join('');
       var bonus = Math.max(0, raid.party.length - 1) * 5; $('.rcombo').textContent = 'Combo ' + combo + ' · party bonus +' + bonus + '% damage';
