@@ -153,3 +153,16 @@ body[data-tier=desktop] .sv-btns{display:none}
 .pet-game{margin-top:8px}.pet-game canvas{width:100%;max-width:480px;border-radius:12px;touch-action:none;display:block}.pet-gsel{display:flex;gap:8px}
 .tp{position:relative}.tp-pet{position:absolute;width:26px;height:26px;object-fit:contain;right:-14px;bottom:18px;animation:petBob 1.6s ease-in-out infinite;pointer-events:none}
 .tp img.tp-pet{width:24px!important;height:24px!important;max-width:24px!important}
+/* 0.5.1 approved wordmark: wax seal + red script (#7D1415) with faint gold glow */
+.brand .wm-script{height:26px;width:auto;display:block;min-width:0;max-width:46vw;object-fit:contain;object-position:left center}
+.wm-seal{border-radius:50%;object-fit:contain}
+.wm-h1{margin:6px 0 4px;line-height:0}.wm-door{width:min(78vw,380px);height:auto}
+.intro-tag{display:flex;align-items:center;justify-content:center;gap:10px}.wm-intro{width:min(62vw,320px);height:auto}
+.boot-splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(circle at 50% 45%,#141826,#06070c 70%);z-index:1}
+.boot-splash img:first-child{animation:petBob 2.4s ease-in-out infinite}.wm-boot{width:min(70vw,340px);height:auto;animation:tcIn 1.2s ease-out}
+@media (max-width:440px){.brand .wm-script{height:22px}}
+/* 0.5.1 other apps */
+.oa-grid{display:grid;gap:10px;margin-top:10px}.oa-card{display:flex;gap:12px;padding:12px;border-radius:14px;background:linear-gradient(160deg,rgba(28,30,48,.92),rgba(14,16,28,.95));border:1px solid rgba(255,216,120,.22)}.oa-card img{width:56px;height:56px;object-fit:contain}.oa-b{display:flex;flex-direction:column;gap:4px;align-items:flex-start;min-width:0}.oa-b b{font-size:16px;letter-spacing:.04em}.oa-tag{font:700 11px/1 system-ui;color:#9fe0a8;background:rgba(95,224,138,.12);padding:4px 8px;border-radius:999px}.oa-b .btn{margin-top:4px;text-decoration:none}
+.oa-link{display:flex;gap:10px;align-items:center;width:100%;text-align:left;color:inherit;cursor:pointer}.oa-link img{width:40px;height:40px}.oa-link>span{display:flex;flex-direction:column}
+@media (min-width:900px){.oa-grid{grid-template-columns:repeat(3,1fr)}}
+.brand .wm-script{height:30px;filter:drop-shadow(0 0 1.5px rgba(255,220,150,.55)) brightness(1.18)}@media (max-width:440px){.brand .wm-script{height:26px;max-width:38vw}}

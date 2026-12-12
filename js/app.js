@@ -201,7 +201,7 @@
   // ---------- Door ----------
   function door() {
     if (D.mode === 'supabase') return doorSB();
-    app.innerHTML = '<div class="scan"></div><div class="door"><div class="bx"><div style="color:#f2c14e">' + '<img class="sealmk lg" src="img/mark-seal.png" alt="" width="64" height="64">' + '</div><h1>THE INNER CIRCLE</h1><div class="type mono" id="ty"></div>' +
+    app.innerHTML = '<div class="scan"></div><div class="door"><div class="bx"><div style="color:#f2c14e">' + '<img class="sealmk lg wm-seal" src="img/seal-b.webp" alt="" width="72" height="72">' + '</div><h1 class="wm-h1"><img class="wm-door" src="img/wordmark-script.webp" alt="Inner Circle"></h1><div class="type mono" id="ty"></div>' +
       '<label for="code" class="sr" style="position:absolute;left:-9999px">Invite code</label><input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="INVITE CODE" maxlength="24"><button class="btn" id="go">UNLOCK</button><div class="err" id="er" role="alert"></div>' +
       (D.mode === 'demo' ? '<div class="demo" style="margin-top:12px;text-align:left"><b>DEMO MODE.</b> Everything you do stays in this browser only. Nothing is stored on a server and this is not yet a locked-down site. Demo code: <b class="mono">' + ui.esc(C.demoInviteCode) + '</b></div>' : '') +
       '</div>' + ui.footer() + '</div>';
@@ -224,7 +224,7 @@
   async function doorSB(msg) {
     const signed = await D.hasSession();
     document.body.dataset.theme = 'door'; document.querySelector('#bg .bgimg').style.backgroundImage = 'url(img/door.webp)'; document.querySelector('#bg .ticker').innerHTML = '';
-    const shellHtml = inner => '<div class="scan"></div><div class="door"><div class="bx"><div style="color:#f2c14e">' + '<img class="sealmk lg" src="img/mark-seal.png" alt="" width="64" height="64">' + '</div><h1>THE INNER CIRCLE</h1><div class="type mono" id="ty">' + (signed ? '&gt; SIGNED IN · INVITE NEEDED' : '&gt; PRIVATE · MEMBERS ONLY') + '</div>' + inner + '<div class="err" id="er" role="alert">' + ui.esc(msg || '') + '</div></div>' + ui.footer() + '</div>';
+    const shellHtml = inner => '<div class="scan"></div><div class="door"><div class="bx"><div style="color:#f2c14e">' + '<img class="sealmk lg wm-seal" src="img/seal-b.webp" alt="" width="72" height="72">' + '</div><h1 class="wm-h1"><img class="wm-door" src="img/wordmark-script.webp" alt="Inner Circle"></h1><div class="type mono" id="ty">' + (signed ? '&gt; SIGNED IN · INVITE NEEDED' : '&gt; PRIVATE · MEMBERS ONLY') + '</div>' + inner + '<div class="err" id="er" role="alert">' + ui.esc(msg || '') + '</div></div>' + ui.footer() + '</div>';
     const lbl = (id, t) => '<label for="' + id + '" style="display:block;text-align:left;margin-top:8px">' + t + '</label>';
     const inp = 'style="text-align:left;font:16px system-ui,sans-serif;letter-spacing:0;text-transform:none;margin:4px 0 0"';
     function codeStep() {
@@ -281,7 +281,7 @@
   let cur = 'chart', chart = null;
   const TABS = [['chart', 'Chart'], ['feed', 'Feed'], ['photos', 'Photos'], ['diary', 'Journal'], ['chat', 'Chat'], ['ask', 'Ask'], ['play', 'Play'], ['more', 'More']];
   function shell() {
-    app.innerHTML = '<header class="hdr"><div class="brand" style="color:var(--acc)"><img class="sealmk" src="img/mark-seal.png" alt="" width="30" height="30"><span><i>The Inner</i> <i>Circle</i></span></div>' + (D.mode === 'demo' ? '<span class="pill" title="Demo mode: data stays in this browser">DEMO</span>' : '') + '<span class="sp"></span><button class="ib" id="bx" type="button" aria-label="Boombox: my music, library and song requests" title="Boombox"><img alt="" src="img/px/boombox.webp"></button><button class="ib" id="nb" aria-label="Notifications" title="Notifications"></button><button class="ib" id="mu" aria-label="Sound" title="Sound on/off"></button><button class="ib" id="tb" aria-label="Themes" title="Themes">' + svg('theme') + '</button><button class="ib" id="pb" aria-label="My profile">' + ui.av(ui.me) + '</button></header>' +
+    app.innerHTML = '<header class="hdr"><div class="brand" style="color:var(--acc)"><img class="sealmk wm-seal" src="img/seal-b.webp" alt="" width="30" height="30"><img class="wm-script" src="img/wordmark-script.webp" alt="Inner Circle" height="26"></div>' + (D.mode === 'demo' ? '<span class="pill" title="Demo mode: data stays in this browser">DEMO</span>' : '') + '<span class="sp"></span><button class="ib" id="bx" type="button" aria-label="Boombox: my music, library and song requests" title="Boombox"><img alt="" src="img/px/boombox.webp"></button><button class="ib" id="nb" aria-label="Notifications" title="Notifications"></button><button class="ib" id="mu" aria-label="Sound" title="Sound on/off"></button><button class="ib" id="tb" aria-label="Themes" title="Themes">' + svg('theme') + '</button><button class="ib" id="pb" aria-label="My profile">' + ui.av(ui.me) + '</button></header>' +
       '<main id="main"></main><nav class="tabs">' + TABS.map(t => '<button class="tab" data-v="' + t[0] + '">' + svg(t[0]) + '<span>' + t[1] + '</span></button>').join('') + '</nav>';
     app.querySelectorAll('.tab').forEach(b => b.onclick = () => go(b.dataset.v));
     app.querySelector('#tb').onclick = themes;
@@ -538,7 +538,7 @@
   };
 
   function pending() {
-    app.innerHTML = '<div class="door"><div class="bx"><div style="color:#f2c14e">' + '<img class="sealmk lg" src="img/mark-seal.png" alt="" width="64" height="64">' + '</div><h1>CLEARANCE PENDING</h1><p class="sm">Your invite was accepted. An admin must approve you before you can enter The Inner Circle.</p><button class="btn" id="so">Back to the door</button></div>' + ui.footer() + '</div>';
+    app.innerHTML = '<div class="door"><div class="bx"><div style="color:#f2c14e">' + '<img class="sealmk lg wm-seal" src="img/seal-b.webp" alt="" width="72" height="72">' + '</div><h1>CLEARANCE PENDING</h1><p class="sm">Your invite was accepted. An admin must approve you before you can enter The Inner Circle.</p><button class="btn" id="so">Back to the door</button></div>' + ui.footer() + '</div>';
     app.querySelector('#so').onclick = async () => { await D.logout(); door(); };
   }
 
