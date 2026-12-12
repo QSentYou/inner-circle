@@ -266,3 +266,6 @@ body[data-tier=desktop] .sv-btns{display:none}
 .ct-seat img{image-rendering:pixelated;transform-origin:50% 100%}
 
 .ct-card.mini{--w:18px!important}
+.ct-hand .ct-card{margin:0 calc(min(-9px,(min(100vw,820px) - 40px - var(--n,5) * var(--w)) / var(--n,5) / 2))}
+.ct-seat img{width:72px;height:72px;margin-bottom:-26px;position:relative;z-index:1}.ct-held{z-index:2;top:6px}
+@media (max-width:520px){.ct-seat img{width:60px;height:60px;margin-bottom:-22px}}

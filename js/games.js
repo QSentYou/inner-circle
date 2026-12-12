@@ -251,6 +251,7 @@
     LC.tm = setInterval(() => { if (!el.isConnected) return clearInterval(LC.tm); const left = Math.max(0, T - (Date.now() - t0)); bar.style.width = (100 * left / T) + '%'; if (tt) tt.textContent = myTurn ? 'Your turn · the lantern AI plays for you in ' + Math.ceil(left / 1000) + ' s' : ''; if (left <= 0) { clearInterval(LC.tm); if (myTurn && p && p.hp > 0) { const low = Object.values(st.party).some(h => h.hp > 0 && h.hp / h.max < .4); doAct(p.cls === 'medic' && low ? 'sp' : (p.cls === 'scav' || p.cls === 'hunter') ? 'sp' : p.hp / p.max < .35 ? 'grd' : 'atk'); } } }, 250);
   }
 
+  IC._crawl = crawl; IC._crawlInit = crawlInit; // test hooks
   // ---------- hub ----------
   async function hub(main) {
     const ready = await X().ready('games').catch(() => false);
