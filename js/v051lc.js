@@ -18,5 +18,5 @@
     document.body.appendChild(host); SB.scene(host.querySelector('.sb-cv'), 'title', { pal: ['#0c0a12', '#2a1a2a', '#c8742a'], weather: 'embers' }); if (SB.vol() > 0) SB.musicStart(CH, .62);
     var leave = function () { try { SB.musicStop(); } catch (e) { } host.classList.add('out'); setTimeout(function () { host.remove(); }, 450); };
     host.querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { try { E.sfx('select'); } catch (e) { } var m = b.dataset.m; if (m === 'go') leave(); else if (m === 'how') how(); else settings(); }; }); }
-  IC.lcTitle = function (g, st) { record(g, st); if (!shown && get('lc.set', {}).title !== false) { shown = true; title(); } };
+  IC.lcTitle = function (g, st) { if (!shown && get('lc.set', {}).title !== false) { shown = true; title(); } record(g, st); };
 })();

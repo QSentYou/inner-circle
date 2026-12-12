@@ -2,6 +2,18 @@
 
 Built on live main b56d51c (v050 applied). Status: **built, tested in demo mode, NOT pushed, NOT published, migrations NOT run.**
 
+## Kindred Clash increment (on 5617f25)
+- **Duels animate both sides:** the opponent's last move now replays on your screen (stored move effect plus who made it, played once per game version), and each move has a wind-up, impact, hit flash, knockback, damage number and faint. Old duels still load.
+- **Original SFX** (procedural WebAudio, respects the volume setting): a sound per move type (Ember, Tide, Bloom, Volt, Stone, Shade, Plain), wind-up, hit, crit, super effective, heal, faint, level-up, bond, evolve.
+- **Hand-drawn arena props** per foe type (pixel canvas, animated): lava rocks and brazier, reeds, mushrooms and flowers, tesla posts with arcs, boulders and crystals, dead tree and wisps, fence and hay.
+- **Creature idle bob** and attack wind-up/knockback.
+- **Level-up cinematic** (rays, stat gains, new move), **bond cinematic** when a wild kindred joins (hearts, Welcome button, loot drop with the wobble on a win), **evolution cinematic** for the Kindling pet. Every cinematic has a red X at top right.
+- **Trainer progression:** trainer level 1-16 from battles, bonds and duels; titles Rookie to Legend; coins on level-up; strip on the Kindred Clash home. Stored in ic.v1.kc.trainer, new key, old saves untouched.
+- **Four new kindred** with original art: Lumifin (Tide), Quartzling (Stone), Galewisp (Volt), Dewvine (Bloom); three new higher-level moves for every older kindred (levels 12, 14 and 20).
+- **Type matchups signposted:** Strong / Weak chips on every move button against the foe, the foe's type chip, and a Type chart button in battle and on the home.
+- Lantern Crawl: a first-ever visit now says Descend, not Continue.
+- Gaps: Galewisp and the other new kindred are not in the starter pick; no generic species evolution tree (only the Kindling pet evolves); the loser of a duel's final blow is not replayed; the trainer strip is not on the title screen.
+
 ## Rename: Bramble League is now Kindred Clash
 Every user-facing string now says **Kindred Clash**: menus, Game Night, Town, duels ("Kindred Clash duel"), the pet and this changelog. Internal identifiers (critters.js, `critter_dex`, `ic.v1.*` keys) are unchanged, so existing saves, dex entries and teams keep working.
 
