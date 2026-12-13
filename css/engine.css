@@ -376,3 +376,10 @@ video.icv{max-width:100%;max-height:min(70vh,520px);border-radius:12px;backgroun
 .mn-it{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border:0;background:none;color:#eee;text-align:left;border-radius:8px;cursor:pointer}.mn-it.on,.mn-it:hover{background:rgba(232,196,106,.16)}
 .mn-it img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated}.mn-it span{display:flex;flex-direction:column;min-width:0}.mn-it small{color:#e8c46a}
 a.mn{color:#e8c46a;font-weight:700;text-decoration:none}
+
+/* 0.5.3 videos on the photo wall and main wall */
+.tile.vid{cursor:pointer}.tile .vbadge{position:absolute;top:8px;left:8px;z-index:2;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(10,12,22,.78);color:#f3ead6;border:1px solid rgba(255,255,255,.25);pointer-events:none}
+.tile.vid::before{content:"▶";display:grid;place-items:center;padding-left:3px;box-sizing:border-box;position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(10,12,22,.62);color:#fff;font-size:18px;border:2px solid rgba(255,255,255,.7);z-index:2;pointer-events:none}
+.tile.vid::after{z-index:3}
+.vw video.vwv{max-width:100%;max-height:100%}
+

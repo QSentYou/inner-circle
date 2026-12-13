@@ -1,3 +1,15 @@
+# Inner Circle 0.5.3 (Dec 12, 2026)
+
+Built on 4807ee8 (0.5.2, v052 applied). Status: built and tested in demo mode, NOT pushed, NOT published, v053 NOT applied.
+
+## 0.5.3: video on the photo wall and the main wall
+- Upload: the wall's + Upload now takes photos and videos together. Videos are checked client-side (50 MB, 90 s, same as 0.5.2), get a poster frame captured in the browser, and are stored in the private media bucket next to the photos.
+- Tiles: a video shows its poster with a play mark and its length. Tap opens the viewer, where the poster sits in a normal player and plays on tap (nothing downloads until you press play). Favorites, reactions, comments, tags, caption, download and delete all work on videos.
+- Main wall: new "Show videos on the main wall" toggle at the top of the Main Wall (this device, on by default). Each of your own tiles keeps its "On main wall / My wall only" switch, and the "Display new uploads on the main wall" box now covers videos too.
+- Privacy: unchanged. Videos use the same photo rows and the same read policy (friends-of-friends, cover names).
+- Migration: supabase/migrations/20261212190000_inner_circle_v053.sql adds photos.kind ('image' or 'video') and photos.dur, with checks and explicit GRANT insert (kind, dur) to authenticated matching photos_insert. Run it after v052. Safe to run twice; NOT applied. Until it runs, photo uploads still work and video uploads to the live server are refused by the database.
+- Left: muted autoplay inside the wall grid (posters only, by design, to save data); slideshow still advances every 4 s through videos; no separate video-only filter besides the main-wall toggle.
+
 # Inner Circle 0.5.1 (Dec 11, 2026)
 
 Built on live main b56d51c (v050 applied). Status: **built, tested in demo mode, NOT pushed, NOT published, migrations NOT run.**

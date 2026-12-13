@@ -19,9 +19,12 @@
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
     return { blob, w, h };
   }
+  function vposter(f) { return new Promise((res, rej) => { const v = document.createElement('video'), u = URL.createObjectURL(f); v.muted = true; v.preload = 'auto'; v.playsInline = true; const t = setTimeout(() => { URL.revokeObjectURL(u); rej(new Error('timeout')); }, 15000); v.onerror = () => { clearTimeout(t); URL.revokeObjectURL(u); rej(new Error('bad video')); }; v.onloadeddata = () => { try { v.currentTime = Math.min(0.5, (v.duration || 1) / 4); } catch (e) { } }; v.onseeked = () => { clearTimeout(t); const sc = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight, 1)), w = Math.round(v.videoWidth * sc) || 480, h = Math.round(v.videoHeight * sc) || 270, c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(v, 0, 0, w, h); const dur = v.duration, vw = v.videoWidth, vh = v.videoHeight; c.toBlob(b => { URL.revokeObjectURL(u); res({ blob: b, w: vw || w, h: vh || h, dur: Math.round(dur || 0) }); }, 'image/jpeg', 0.75); }; v.src = u; }); }
+  const fmtDur = d => d ? Math.floor(d / 60) + ':' + String(d % 60).padStart(2, '0') : '';
   async function addFiles(files, album, by, main) {
     const ui = IC.ui; const out = []; let i = 0;
     for (const f of files) {
+      if (/^video\//.test(f.type)) { i++; ui.toast('Processing video ' + i + ' of ' + files.length + '…', 1200); try { if (IC.videoOk && !(await IC.videoOk(f))) continue; const pv = await vposter(f); const p = { _file: f, id: 'p-' + IC.uid(), kind: 'video', album, blob: await IC.data.putBlob(f), thumb: await IC.data.putBlob(pv.blob), w: pv.w, h: pv.h, dur: pv.dur, caption: '', by, main: !!main, at: Date.now() + i, tags: [], reactions: {}, comments: [], fav: [] }; await IC.data.put('photos', p); out.push(p); } catch (e) { ui.toast('Could not read ' + f.name); } continue; }
       if (!/^image\//.test(f.type)) continue;
       i++; ui.toast('Processing photo ' + i + ' of ' + files.length + '…', 900);
       try {
@@ -39,6 +42,7 @@
     const [photos, albums] = await Promise.all([IC.data.list('photos'), IC.data.list('albums')]);
     let list = photos.slice(); const wallOf = st.wall, wm = wallOf ? ui.mem(wallOf) : null, mine = !wallOf || wallOf === me.id;
     list = wallOf ? list.filter(p => p.by === wallOf) : list.filter(p => p.main !== false);
+    const vidOn = localStorage.getItem('ic.v1.mwvid') !== '0'; if (!wallOf && !vidOn) list = list.filter(p => p.kind !== 'video');
     if (st.album === 'fav') list = list.filter(p => (p.fav || []).includes(me.id));
     else if (st.album !== 'all') list = list.filter(p => p.album === st.album);
     const q = st.q.trim().toLowerCase();
@@ -49,11 +53,11 @@
     const cover = id => photos.filter(p => id === 'all' || (id === 'fav' ? (p.fav || []).includes(me.id) : p.album === id)).sort((a, b) => b.at - a.at)[0];
     const cnt = id => photos.filter(p => id === 'all' || (id === 'fav' ? (p.fav || []).includes(me.id) : p.album === id)).length;
     const cards = [{ id: 'all', name: 'All photos' }, { id: 'fav', name: '♥ Favorites' }, ...albums];
-    main.innerHTML = '<div class="view"><div class="row"><h1 style="flex:1">' + (wallOf ? ui.esc(wallOf === me.id ? 'My Photo Wall' : ((wm || {}).name || 'Member') + '’s Photo Wall') : 'Main Wall') + '</h1>' + (wallOf ? '<button class="btn g s" id="mainwall">Main wall</button>' : '<button class="btn g s" id="mywall">My wall</button>') + (mine ? '<button class="btn s" id="up">+ Upload</button>' : '') + '<input type="file" id="fi" accept="image/*" multiple hidden></div>' + (mine ? '<label class="mw-opt"><input type="checkbox" id="mwc"' + (localStorage.getItem('ic.v1.mwdef') === '1' ? ' checked' : '') + '> Display new uploads on the main wall</label>' : '') + (wallOf ? '' : '<div class="xs mut" style="margin:-4px 0 8px">Only photos their owners chose to display here. Everyone’s full collection lives on their own Photo Wall.</div>') +
+    main.innerHTML = '<div class="view"><div class="row"><h1 style="flex:1">' + (wallOf ? ui.esc(wallOf === me.id ? 'My Photo Wall' : ((wm || {}).name || 'Member') + '’s Photo Wall') : 'Main Wall') + '</h1>' + (wallOf ? '<button class="btn g s" id="mainwall">Main wall</button>' : '<button class="btn g s" id="mywall">My wall</button>') + (mine ? '<button class="btn s" id="up">+ Upload</button>' : '') + '<input type="file" id="fi" accept="image/*,video/*" multiple hidden></div>' + (mine ? '<label class="mw-opt"><input type="checkbox" id="mwc"' + (localStorage.getItem('ic.v1.mwdef') === '1' ? ' checked' : '') + '> Display new uploads on the main wall</label>' : '') + (wallOf ? '' : '<label class="mw-opt"><input type="checkbox" id="mwv"' + (vidOn ? ' checked' : '') + '> Show videos on the main wall</label>') + (wallOf ? '' : '<div class="xs mut" style="margin:-4px 0 8px">Only photos their owners chose to display here. Everyone’s full collection lives on their own Photo Wall.</div>') +
       '<div class="albums" id="albs">' + cards.map(a => '<div class="alb' + (st.album === a.id ? ' on' : '') + '" data-a="' + a.id + '" role="button" tabindex="0"><div class="cv" data-cover="' + ((cover(a.id) || {}).id || '') + '"></div><div class="nm">' + ui.esc(a.name) + '<div class="ct">' + cnt(a.id) + ' photos</div></div></div>').join('') + '<div class="alb new" id="na" role="button" tabindex="0"><div class="cv">+</div><div class="nm">New album<div class="ct">&nbsp;</div></div></div></div>' +
       '<div class="tools"><input type="search" id="q" placeholder="Search captions, people, albums" value="' + ui.esc(st.q) + '" aria-label="Search photos"><select id="so" aria-label="Sort"><option value="new">Newest</option><option value="old">Oldest</option><option value="loved">Most loved</option><option value="cap">Caption A–Z</option></select></div>' +
-      (list.length ? '<div class="grid" id="grid">' + list.map((p, i) => '<figure class="tile" data-i="' + i + '" style="margin:0 0 8px"><img alt="' + ui.esc(p.caption || 'Photo') + '" data-p="' + p.id + '"' + (p.w ? ' width="' + p.w + '" height="' + p.h + '" style="aspect-ratio:' + p.w + '/' + p.h + ';height:auto"' : '') + '><figcaption class="meta"><span class="cap">' + ui.esc(p.caption || '') + '</span>' + ((p.fav || []).includes(me.id) ? '<span class="fav">♥</span>' : '') + (score(p) ? '<span>✦ ' + score(p) + '</span>' : '') + ((p.tags || []).length ? '<span>@' + p.tags.length + '</span>' : '') + '</figcaption>' + (p.by === me.id ? '<button class="mw-tg' + (p.main !== false ? ' on' : '') + '" data-mw="' + p.id + '" aria-label="Toggle display on main wall">' + (p.main !== false ? 'On main wall' : 'My wall only') + '</button>' : '') + '</figure>').join('') + '</div>'
-        : '<div class="card mut">No photos here yet. Tap + Upload to add some (you can pick many at once).</div>') +
+      (list.length ? '<div class="grid" id="grid">' + list.map((p, i) => '<figure class="tile' + (p.kind === 'video' ? ' vid' : '') + '" data-i="' + i + '" style="margin:0 0 8px">' + (p.kind === 'video' ? '<span class="vbadge" aria-hidden="true">▶' + (p.dur ? ' ' + fmtDur(p.dur) : '') + '</span>' : '') + '<img alt="' + ui.esc(p.caption || 'Photo') + '" data-p="' + p.id + '"' + (p.w ? ' width="' + p.w + '" height="' + p.h + '" style="aspect-ratio:' + p.w + '/' + p.h + ';height:auto"' : '') + '><figcaption class="meta"><span class="cap">' + ui.esc(p.caption || '') + '</span>' + ((p.fav || []).includes(me.id) ? '<span class="fav">♥</span>' : '') + (score(p) ? '<span>✦ ' + score(p) + '</span>' : '') + ((p.tags || []).length ? '<span>@' + p.tags.length + '</span>' : '') + '</figcaption>' + (p.by === me.id ? '<button class="mw-tg' + (p.main !== false ? ' on' : '') + '" data-mw="' + p.id + '" aria-label="Toggle display on main wall">' + (p.main !== false ? 'On main wall' : 'My wall only') + '</button>' : '') + '</figure>').join('') + '</div>'
+        : '<div class="card mut">No photos or videos here yet. Tap + Upload to add some (you can pick many at once).</div>') +
       ui.footer() + '</div>';
     main.querySelector('#so').value = st.sort;
     const io = new IntersectionObserver(es => es.forEach(async e => { if (!e.isIntersecting) return; io.unobserve(e.target); const el = e.target; if (el.tagName === 'IMG') { const p = photos.find(x => x.id === el.dataset.p); el.onload = () => el.classList.add('ld'); el.src = await photoUrl(p, 'thumb'); } else { const p = photos.find(x => x.id === el.dataset.cover); if (p) el.style.backgroundImage = 'url("' + await photoUrl(p, 'thumb') + '")'; } }), { rootMargin: '300px' });
@@ -64,11 +68,12 @@
     main.querySelector('#so').onchange = e => { st.sort = e.target.value; view(main); };
     const fi = main.querySelector('#fi');
     const upb = main.querySelector('#up'); if (upb) upb.onclick = () => fi.click();
+    const mwv = main.querySelector('#mwv'); if (mwv) mwv.onchange = () => { localStorage.setItem('ic.v1.mwvid', mwv.checked ? '1' : '0'); view(main); };
     const mwc = main.querySelector('#mwc'); if (mwc) mwc.onchange = () => localStorage.setItem('ic.v1.mwdef', mwc.checked ? '1' : '0');
     const mwb = main.querySelector('#mywall'); if (mwb) mwb.onclick = () => { st.wall = me.id; view(main); };
     const mnb = main.querySelector('#mainwall'); if (mnb) mnb.onclick = () => { st.wall = null; view(main); };
     main.querySelectorAll('[data-mw]').forEach(b => b.onclick = async e => { e.stopPropagation(); const p = photos.find(x => x.id === b.dataset.mw); if (!p || p.by !== me.id) return; p.main = p.main === false ? true : false; try { await IC.data.put('photos', p); ui.toast(p.main ? 'Now on the main wall.' : 'Pulled off the main wall. Still on your wall.'); } catch (er) { ui.toast(er.message); } view(main); });
-    fi.onchange = async () => { const files = [...fi.files]; if (!files.length) return; const album = (st.album === 'all' || st.album === 'fav') ? 'a-roll' : st.album; const added = await addFiles(files, album, me.id, !!(main.querySelector('#mwc') || {}).checked); ui.toast(added.length + ' photo' + (added.length === 1 ? '' : 's') + ' added'); view(main); };
+    fi.onchange = async () => { const files = [...fi.files]; if (!files.length) return; const album = (st.album === 'all' || st.album === 'fav') ? 'a-roll' : st.album; const added = await addFiles(files, album, me.id, !!(main.querySelector('#mwc') || {}).checked); ui.toast(added.length + ' item' + (added.length === 1 ? '' : 's') + ' added'); view(main); };
     main.querySelectorAll('.tile').forEach(el => el.onclick = () => viewer(list, +el.dataset.i, () => view(main)));
   }
 
@@ -77,12 +82,12 @@
     const el = document.createElement('div'); el.className = 'vw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Photo viewer');
     el.innerHTML = '<div class="top"><span id="ct"></span></div><button class="x" aria-label="Close">✕</button><div class="stagewrap"><div class="stage"><img alt=""></div><button class="nav p" aria-label="Previous">‹</button><button class="nav n" aria-label="Next">›</button><div class="zl"></div></div><div class="vbar"></div>';
     document.body.appendChild(el);
-    const wrap = el.querySelector('.stagewrap'), stage = el.querySelector('.stage'), img = stage.querySelector('img'), bar = el.querySelector('.vbar'), zl = el.querySelector('.zl');
+    const wrap = el.querySelector('.stagewrap'), stage = el.querySelector('.stage'), img = stage.querySelector('img'), vidEl = document.createElement('video'), bar = el.querySelector('.vbar'), zl = el.querySelector('.zl');
     let s = 1, tx = 0, ty = 0, fw = 0, fh = 0, cw = 0, ch = 0, showTags = true, tagMode = false, drawer = '', slide = null;
     const P = () => list[idx];
     function fit(keep) {
       const r = wrap.getBoundingClientRect(); cw = r.width; ch = r.height;
-      const iw = img.naturalWidth || P().w || 1000, ih = img.naturalHeight || P().h || 1000;
+      const isV = P().kind === 'video', iw = (isV ? 0 : img.naturalWidth) || P().w || 1000, ih = (isV ? 0 : img.naturalHeight) || P().h || 1000;
       // Tall infographics open at full width (scroll by panning); others fit the screen.
       const kFit = Math.min(cw / iw, ch / ih), kW = cw / iw;
       const k = (ih / iw > 2.2) ? kW : kFit;
@@ -96,7 +101,9 @@
       const p = P(); el.querySelector('#ct').textContent = (idx + 1) + ' / ' + list.length;
       stage.classList.remove('fade'); void stage.offsetWidth; stage.classList.add('fade');
       stage.querySelectorAll('.tg').forEach(t => t.remove());
-      const u = await photoUrl(p, 'full'); img.onload = () => { fit(); tags(); }; img.src = u; if (img.complete && img.naturalWidth) { fit(); tags(); }
+      stage.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); });
+      if (p.kind === 'video') { img.style.display = 'none'; const vu = await photoUrl(p, 'full'), pu = await photoUrl(p, 'thumb'); const v = document.createElement('video'); v.className = 'icv vwv'; v.controls = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'none'; v.poster = pu; v.src = vu; v.dataset.icv = 1; v.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block;background:#000'; ['pointerdown', 'pointerup', 'click', 'dblclick'].forEach(t => v.addEventListener(t, e => e.stopPropagation())); stage.appendChild(v); fit(); tags(); renderBar(); return; }
+      img.style.display = ''; const u = await photoUrl(p, 'full'); img.onload = () => { fit(); tags(); }; img.src = u; if (img.complete && img.naturalWidth) { fit(); tags(); }
       renderBar();
     }
     function tags() {
@@ -137,11 +144,12 @@
       else if (a === 'eye') { showTags = !showTags; tags(); renderBar(); }
       else if (a === 'play') { if (slide) { clearInterval(slide); slide = null; } else { slide = setInterval(() => { idx = (idx + 1) % list.length; load(); }, 4000); } renderBar(); }
       else if (a === 'dl' || a === 'sh') {
-        const u = await photoUrl(p, 'full'); const blob = await (await fetch(u)).blob(); const name = 'inner-circle-' + p.id + '.jpg';
-        if (a === 'sh') { try { const f = new File([blob], name, { type: blob.type || 'image/jpeg' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'The Inner Circle', text: p.caption || '' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } ui.toast('Sharing not supported here — downloading instead'); }
+        const isVid = p.kind === 'video';
+        const u = await photoUrl(p, 'full'); const blob = await (await fetch(u)).blob(); const name = 'inner-circle-' + p.id + (isVid ? '.mp4' : '.jpg');
+        if (a === 'sh') { try { const f = new File([blob], name, { type: blob.type || (isVid ? 'video/mp4' : 'image/jpeg') }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'The Inner Circle', text: p.caption || '' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } ui.toast('Sharing not supported here — downloading instead'); }
         const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = name; document.body.appendChild(l); l.click(); l.remove();
       }
-      else if (a === 'del') { if (!confirm('Delete this photo?')) return; await IC.data.remove('photos', p.id); if (p.blob) { IC.data.delBlob(p.blob); IC.data.delBlob(p.thumb); } list.splice(idx, 1); if (!list.length) return close(); idx = Math.min(idx, list.length - 1); load(); }
+      else if (a === 'del') { if (!confirm('Delete this ' + (p.kind === 'video' ? 'video' : 'photo') + '?')) return; await IC.data.remove('photos', p.id); if (p.blob) { IC.data.delBlob(p.blob); IC.data.delBlob(p.thumb); } list.splice(idx, 1); if (!list.length) return close(); idx = Math.min(idx, list.length - 1); load(); }
     }
     function go(d) { if (list.length < 2) return; idx = (idx + d + list.length) % list.length; load(); }
     el.querySelector('.nav.p').onclick = e => { e.stopPropagation(); go(-1); };
