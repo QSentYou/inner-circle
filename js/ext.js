@@ -97,19 +97,19 @@
     async introRequest(target, via, note) { const me = await meId(); if (await L.canReach(target)) fail('You can already reach them.'); const ls = await D.links(); if (!(linked(ls, me, via) && linked(ls, via, target) && load('share', {})[via])) fail('not allowed'); const a = load('intros', []); if (a.some(i => i.requester === me && i.target === target && i.status === 'pending')) fail('Already asked.'); a.unshift({ id: 'intro-' + IC.uid(), requester: me, target, via, status: 'pending', note: note || '', at: Date.now() }); save('intros', a); },
     async introReview(id, ok) { const me = await meId(); const a = load('intros', []); const i = a.find(x => x.id === id && x.via === me && x.status === 'pending'); if (!i) fail('not found'); i.status = ok ? 'approved' : 'declined'; save('intros', a); },
     async friendReqs() { const me = await meId(); return load('freq', []).filter(r => r.from === me || r.to === me); },
-    async friendAdd(to) { const me = await meId(); const ls = await D.links(); if (linked(ls, me, to)) return 'friends'; if (!(await L.canReach(to))) fail('Ask a mutual friend for an introduction first.'); let fr = load('freq', []); if (fr.some(r => r.from === to && r.to === me)) { save('freq', fr.filter(r => !(pair(r.from, r.to) === pair(me, to)))); const raw = JSON.parse(localStorage.getItem('ic.v1.links') || '[]'); raw.push([me, to]); localStorage.setItem('ic.v1.links', JSON.stringify(raw)); return 'friends'; } if (!fr.some(r => r.from === me && r.to === to)) fr.push({ from: me, to, at: Date.now() }); save('freq', fr); return 'requested'; },
+    async friendAdd(to) { const me = await meId(); const ls = await D.links(); if (linked(ls, me, to)) return 'friends'; if (!(await L.canMessage(to))) fail('Ask a mutual friend for an introduction first.'); let fr = load('freq', []); if (fr.some(r => r.from === to && r.to === me)) { save('freq', fr.filter(r => !(pair(r.from, r.to) === pair(me, to)))); const raw = JSON.parse(localStorage.getItem('ic.v1.links') || '[]'); raw.push([me, to]); localStorage.setItem('ic.v1.links', JSON.stringify(raw)); return 'friends'; } if (!fr.some(r => r.from === me && r.to === to)) fr.push({ from: me, to, at: Date.now() }); save('freq', fr); return 'requested'; },
     async friendCancel(o) { const me = await meId(); save('freq', load('freq', []).filter(r => pair(r.from, r.to) !== pair(me, o))); },
     async dms(peer) { const me = await meId(); return load('dms', []).filter(m => m.k === pair(me, peer)).sort((a, b) => a.at - b.at); },
     async dmThreads() { const me = await meId(); const t = {}; load('dms', []).filter(m => m.k.split('|').includes(me)).forEach(m => { const peer = m.k.split('|').find(x => x !== me) || me; if (!t[peer] || t[peer].at < m.at) t[peer] = m; }); return Object.entries(t).map(([peer, last]) => ({ peer, last })).sort((a, b) => b.last.at - a.last.at); },
-    async dmSend(peer, text) { const me = await meId(); if (!(await L.canReach(peer))) fail('Ask a mutual friend for an introduction first.'); const a = load('dms', []); a.push({ id: IC.uid(), k: pair(me, peer), by: me, text, at: Date.now() }); save('dms', a); }
+    async dmSend(peer, text) { const me = await meId(); if (!(await L.canMessage(peer))) fail('Ask a mutual friend for an introduction first.'); const a = load('dms', []); a.push({ id: IC.uid(), k: pair(me, peer), by: me, text, at: Date.now() }); save('dms', a); }
   });
   // parity with the server: games only with people you can reach
   const lc = L.createGame, lj = L.join;
-  L.createGame = async o => { for (const x of o.invited || []) if (!(await L.canReach(x))) fail('Ask a mutual friend for an introduction first.'); return lc(o); };
+  L.createGame = async o => { for (const x of o.invited || []) if (!(await L.canMessage(x))) fail('Ask a mutual friend for an introduction first.'); return lc(o); };
   const ljc = L.joinCircle, lps = L.posts;
   L.joinCircle = async code => { const i = load('ci', []).find(x => x.code === String(code || '').trim().toUpperCase() && x.state === 'active'); const c = i && load('circles', []).find(x => x.id === i.circle); if (c && !(await L.canReach(c.owner))) fail('Ask a mutual friend for an introduction first.'); return ljc(code); };
   L.posts = async cid => { const me = await meId(), out = []; for (const p of await lps(cid)) if (p.by === me || await L.canReach(p.by)) out.push(p); return out; };
-  L.join = async (id, seat) => { const g = await L.game(id); if (g && (await Promise.all(g.players.map(p => L.canReach(p)))).some(x => !x)) fail('Ask a mutual friend for an introduction first.'); return lj(id, seat); };
+  L.join = async (id, seat) => { const g = await L.game(id); if (g && (await Promise.all(g.players.map(p => L.canMessage(p)))).some(x => !x)) fail('Ask a mutual friend for an introduction first.'); return lj(id, seat); };
   const DM = r => ({ id: r.id, by: r.author, text: r.text, at: Date.parse(r.created_at), a: r.a, b: r.b });
   Object.assign(S, {
     async share(on) { const me = D.uid(); if (on !== undefined) chk(await sb().from('members').update({ share_friends: !!on }).eq('id', me)); const r = await sb().from('members').select('share_friends').eq('id', me).maybeSingle(); return !!(r.data && r.data.share_friends); },
@@ -135,6 +135,9 @@
   const sReady = S.ready;
   S.ready = async f => f === 'social' ? (okMap.social !== undefined ? okMap.social : (okMap.social = !((await sb().from('intros').select('id').limit(1)).error))) : sReady(f);
   for (const k of ['canReach']) { const o = S[k]; S[k] = async (...a) => (await S.ready('social')) ? o(...a) : true; }
+  // 0.5.2: anyone may message, befriend or play with any approved member; met() keeps the old connection test for the first-meeting card.
+  L.met = L.canReach; S.met = (...a) => S.canReach(...a);
+  L.canMessage = S.canMessage = async id => { const me = IC.ui && IC.ui.me && IC.ui.me.id; if (!id) return false; if (id === me) return true; const ms = (IC.ui && IC.ui.members) || []; return !ms.length || ms.some(m => m.id === id && m.status === 'approved'); };
   IC.ext = D.mode === 'supabase' ? S : L;
   // Demo helper used by headless tests: act as another seeded member in this browser.
   if (D.mode === 'demo') IC.ext._as = id => localStorage.setItem('ic.v1.session', JSON.stringify({ id }));

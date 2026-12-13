@@ -66,15 +66,16 @@
   const GK = { kingsfall: 'Kingsfall', depth: 'Depth Charge', crawl: 'Lantern Crawl', critter: 'Kindred Clash' };
   async function card(id) {
     const m = ui.mem(id); if (!m) return; const me = ui.me.id, self = id === me;
-    const [rows, reach] = await Promise.all([IC.pix.stats().catch(() => []), self ? true : IC.ext.canReach(id).catch(() => false)]);
+    const [rows, reach] = await Promise.all([IC.pix.stats().catch(() => []), self ? true : IC.ext.canMessage(id).catch(() => false)]);
     const st = rows.filter(r => r.member === id), tot = st.reduce((a, r) => a + r.played, 0), w = st.reduce((a, r) => a + r.wins, 0);
     const sp = IC.pix.spec(id), cover = m.cover && !self;
     ui.modal('<div class="row" style="padding-right:40px;gap:14px;align-items:flex-start"><img class="pxav xl" alt="' + (reach ? 'Pixel avatar of ' + esc(m.name) : 'Cover look') + '" src="' + IC.pix.url(sp) + '"><div style="min-width:0"><h2 style="margin:0">' + esc(self ? m.name + ' (you)' : m.name) + '</h2><div class="mut sm">@' + esc(m.handle) + (m.role === 'admin' ? ' · <span style="color:var(--acc)">Admin</span>' : '') + '</div>' +
       (cover ? '<div class="xs mut" style="margin-top:6px">🕶 Cover name and cover look. Real details show once you are ' + esc(IC.fw().p) + '.</div>' : '') + '</div></div>' +
       '<div class="card" style="margin-top:12px"><b>Game record</b> <span class="xs mut">' + (st.length ? tot + ' played · ' + w + ' wins' : '') + '</span>' +
       (st.length ? st.map(r => '<div class="row xs"><span style="flex:1">' + GK[r.game] + '</span><span>' + (r.game === 'crawl' ? 'floor ' + r.best : r.wins + 'W ' + r.losses + 'L' + (r.draws ? ' ' + r.draws + 'D' : '')) + '</span></div>').join('') : '<div class="xs mut">' + (reach ? 'No finished games yet.' : 'Records are shared once you are connected.') + '</div>') + '</div>' +
-      '<div class="row wrap" style="margin-top:12px"><button class="btn" id="pcv">View profile</button>' + (self ? '<button class="btn g" id="pce">Edit my avatar</button>' : '') + '</div>', (md, close) => {
+      '<div class="row wrap" style="margin-top:12px"><button class="btn" id="pcv">View profile</button>' + (!self ? '<button class="btn g" id="pcm">Message</button>' : '') + (self ? '<button class="btn g" id="pce">Edit my avatar</button>' : '') + '</div>', (md, close) => {
       md.querySelector('#pcv').onclick = () => { close(); ui.profile(id); };
+      const pm = md.querySelector('#pcm'); if (pm) pm.onclick = () => { close(); IC.dmPeer = id; IC.go('dm'); };
       const e = md.querySelector('#pce'); if (e) e.onclick = () => { close(); IC.pix.ok ? IC.pix.editor() : ui.toast('Pixel avatars switch on after a database update.'); };
     });
   }

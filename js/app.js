@@ -107,7 +107,7 @@
       if (kc !== null) { pa.insertAdjacentHTML('beforeend', '<label class="row tgl" style="margin-top:10px"><input type="checkbox" id="kcv"' + (kc ? ' checked' : '') + '><span>Keep my cover name for everyone</span></label><div class="xs mut">People you are not connected to only ever see your handle <b>@' + ui.esc(m.handle) + '</b>. Tick this to show your handle to your ' + F.p + ' too.</div>'); pa.querySelector('#kcv').onchange = async e => { try { await X.keepCover(e.target.checked); ui.toast(e.target.checked ? 'Everyone sees your cover name now.' : 'Your ' + F.p + ' see your real name again.'); } catch (er) { e.target.checked = !e.target.checked; ui.toast(er.message); } }; }
       return;
     }
-    const [reach, entries] = await Promise.all([X.canReach(m.id), IC.diary.all ? IC.diary.all() : []]);
+    const [reach, entries] = await Promise.all([X.canMessage(m.id), IC.diary.all ? IC.diary.all() : []]);
     const shared = (entries || []).filter(e => e.owner === m.id && e.status === 'published' && IC.diary.canRead(e, ui.me) && e.visibility !== 'private');
     const fr = linked(links, me, m.id);
     let h = (m.cover ? '<div class="xs mut" style="margin-top:10px">🕶 Cover name. Their real name shows once you are connected (and they share it).</div>' : '') + '<div class="row wrap pacts" style="margin-top:12px">';
@@ -118,12 +118,8 @@
     if (social && !fr && reach) { const out = reqs.some(r => r.from === me && r.to === m.id), inc = reqs.some(r => r.from === m.id && r.to === me); h += '<button class="btn g s" data-a="fr"' + (out ? ' disabled' : '') + '>' + (inc ? 'Accept as ' + F.s : out ? 'Request sent' : 'Add as ' + F.s) + '</button>'; }
     if (fr) h += '<span class="chip on">✓ ' + F.s.charAt(0).toUpperCase() + F.s.slice(1) + '</span>';
     h += '</div>';
-    if (!reach) {
-      const via = links.filter(l => l.includes(m.id)).map(l => l[0] === m.id ? l[1] : l[0]).filter(v => v !== me && linked(links, me, v));
-      const pend = intros.filter(i => i.requester === me && i.target === m.id && i.status === 'pending');
-      h += '<div class="card intro"><b>Not connected yet</b><div class="xs mut">You can look, but you can only message or play together once a mutual ' + F.s + ' introduces you.</div>' +
-        (pend.length ? '<div class="sm" style="margin-top:6px">Waiting for @' + ui.esc((ui.mem(pend[0].via) || {}).handle || '?') + ' to approve your introduction.</div>' :
-        via.length ? '<div class="row wrap" style="margin-top:6px">' + via.map(v => '<button class="btn s" data-via="' + v + '">Ask @' + ui.esc((ui.mem(v) || {}).handle || '?') + ' to introduce you</button>').join('') + '</div>' : '<div class="xs mut" style="margin-top:6px">No mutual ' + F.s + ' shares their list with you yet.</div>') + '</div>';
+    if (!(await X.met(m.id).catch(() => true))) {
+      h += IC.firstMeet ? IC.firstMeet(m, !fr) : '';
     }
     pa.innerHTML = h;
     const on = (a, fn) => { const b = pa.querySelector('[data-a=' + a + ']'); if (b) b.onclick = fn; };
@@ -141,6 +137,7 @@
       if (!ui.me || ui.me.status !== 'approved') return [];
       const X = IC.ext, me = ui.me.id, out = [], F = IC.fw(), nm = id => ui.esc((ui.mem(id) || {}).name || 'Someone');
       try { if (await X.ready('games')) { const gs = await X.games(); for (const g of gs) { const k = IC.games.KINDS[g.kind].name; if (g.status === 'active' && g.turn === me) out.push({ t: 'Your move in ' + ui.esc(g.title || k), go: () => { IC.games.cur = g.id; go('game'); } }); else if (g.status === 'open' && !g.players.includes(me) && g.invited.includes(me)) out.push({ t: nm(g.by) + ' invited you to ' + k, go: () => { IC.games.cur = g.id; go('game'); } }); } } } catch (e) { }
+      try { if (IC.mentions) (await IC.mentions.mine()).forEach(x => out.push({ t: nm(x.author) + ' mentioned you' + (x.snippet ? ': “' + ui.esc(String(x.snippet).slice(0, 80)) + '”' : ''), go: () => { IC.mentions.seen(x); IC.town.card(x.author); } })); } catch (e) { }
       try { if (await X.ready('social')) {
         const [intros, reqs, th] = await Promise.all([X.intros(), X.friendReqs(), X.dmThreads()]);
         intros.filter(i => i.via === me && i.status === 'pending').forEach(i => out.push({ t: nm(i.requester) + ' would like an introduction to ' + nm(i.target), acts: [['Approve', async () => { await X.introReview(i.id, true); }], ['Decline', async () => { await X.introReview(i.id, false); }]] }));
@@ -400,7 +397,7 @@
       main.querySelector('#bk').onclick = () => go('chat'); main.querySelectorAll('[data-p]').forEach(r => r.onclick = () => { IC.dmPeer = r.dataset.p; V.dm(main); });
       return;
     }
-    const u = ui.mem(peer), [msgs, reach] = await Promise.all([X.dms(peer), X.canReach(peer)]);
+    const u = ui.mem(peer), [msgs, reach] = await Promise.all([X.dms(peer), X.canMessage(peer)]);
     const rd = JSON.parse(localStorage.getItem('ic.dmread.' + me) || '{}'); rd[peer] = Date.now(); localStorage.setItem('ic.dmread.' + me, JSON.stringify(rd));
     main.innerHTML = '<div class="view chatbox"><div class="row"><button class="btn g s" id="bk">Messages</button><span class="sp"></span><a class="btn g s mention" href="#" data-m="' + peer + '" style="text-decoration:none">Profile</a></div><h1 style="margin-top:8px">' + ui.esc(u.name) + '</h1><div class="msgs" id="ms" aria-live="polite">' + (msgs.map(x => { const w = ui.mem(x.by) || { name: '?', accent: '#666' }; return '<div class="msg' + (x.by === me ? ' me' : '') + '">' + ui.av(w) + '<div class="bub"><div class="who">' + ui.esc(w.name) + ' · ' + ui.ago(x.at) + '</div>' + ui.fmt(x.text) + '</div></div>'; }).join('') || '<div class="mut sm">Say hi.</div>') + '</div>' +
       (reach ? '<div class="send"><input type="text" id="ci" placeholder="Message ' + ui.esc(u.name) + '" aria-label="Message" maxlength="2000"><button class="btn" id="cs">Send</button></div>' : '<div class="card intro sm">You are not connected with ' + ui.esc(u.name) + ' yet. Ask a mutual ' + F.s + ' to introduce you from their profile.</div>') + '</div>';

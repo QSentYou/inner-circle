@@ -44,7 +44,7 @@
       const me = meId();
       if (SB && await X.ready()) { chk(await sb().rpc('dm_send2', { p_to: peer, p_id: IC.uid(), p_text: o.text || '', p_kind: o.kind || 'text', p_media: o.media || null, p_reply: o.reply || null, p_meta: o.meta || {} })); D.nudge && D.nudge('dm'); return; }
       if (SB) { if ((o.kind || 'text') !== 'text') throw new Error('Photos, voice and stickers switch on after the 0.4.0 database update.'); return IC.ext.dmSend(peer, o.text); }
-      if (!(await IC.ext.canReach(peer))) throw new Error('Ask a mutual friend for an introduction first.');
+      if (!(await IC.ext.canMessage(peer))) throw new Error('Ask a mutual friend for an introduction first.');
       const a = load('dm', []); a.push({ id: IC.uid(), k: X.pairKey(peer), by: me, text: o.text || '', kind: o.kind || 'text', media: o.media || null, reply: o.reply || null, meta: o.meta || {}, at: Date.now() }); save('dm', a); X.mark(peer, false);
     },
     async upload(peer, blob) {
@@ -242,9 +242,9 @@
     await X.loadExtras().catch(() => { });
     if (!peer || !IC.ui.mem(peer)) return dmList(main);
     if (st.peer !== peer) st = { peer, reply: null, q: '', sub: null };
-    const u = IC.ui.mem(peer), reach = await IC.ext.canReach(peer).catch(() => false);
+    const u = IC.ui.mem(peer), reach = await IC.ext.canMessage(peer).catch(() => false);
     main.innerHTML = '<div class="view dmv"><div class="dmh"><button class="btn g s" id="bk" aria-label="Back to messages">Back</button>' + IC.ui.av(u) + '<div style="flex:1;min-width:0"><b class="ell">' + esc(u.name) + '</b><div class="xs mut" id="dms">@' + esc(u.handle) + '</div></div><button class="btn g s" id="dmq" aria-label="Search this chat">🔍</button><button class="btn g s" id="dmp">Profile</button></div><div class="dmsearch" id="dmsb" hidden><input type="search" id="dmqi" placeholder="Search this chat" aria-label="Search this chat"></div><div class="msgs dmm" id="ms" aria-live="polite"></div>' +
-      (reach ? '<div class="dmreply" id="rp" hidden></div><div class="dmtray" id="tray" hidden></div><div class="send dmsend"><button class="btn g s" id="dmst" aria-label="Stickers and emoji">😊</button><label class="btn g s" aria-label="Send a photo">📷<input type="file" id="dmimg" accept="image/*" hidden></label><button class="btn g s" id="dmv" aria-label="Record a voice note">🎤</button><input type="text" id="ci" placeholder="Message ' + esc(u.name) + '" aria-label="Message" maxlength="2000" autocomplete="off"><button class="btn" id="cs">Send</button></div>' : '<div class="card intro sm">You are not connected with ' + esc(u.name) + ' yet. Ask a mutual ' + IC.fw().s + ' to introduce you from their profile.</div>') + '</div>';
+      (reach ? '<div class="dmreply" id="rp" hidden></div><div class="dmtray" id="tray" hidden></div><div class="send dmsend"><button class="btn g s" id="dmst" aria-label="Stickers and emoji">😊</button><label class="btn g s" aria-label="Send a photo or video">📷<input type="file" id="dmimg" accept="image/*,video/*" hidden></label><button class="btn g s" id="dmv" aria-label="Record a voice note">🎤</button><input type="text" id="ci" placeholder="Message ' + esc(u.name) + '" aria-label="Message" maxlength="2000" autocomplete="off"><button class="btn" id="cs">Send</button></div>' : '<div class="card intro sm">You are not connected with ' + esc(u.name) + ' yet. Ask a mutual ' + IC.fw().s + ' to introduce you from their profile.</div>') + '</div>';
     const $ = s => main.querySelector(s), ms = $('#ms');
     $('#bk').onclick = () => { IC.dmPeer = null; V.dm(main); }; $('#dmp').onclick = () => IC.ui.profile(peer);
     $('#dmq').onclick = () => { const b = $('#dmsb'); b.hidden = !b.hidden; if (!b.hidden) $('#dmqi').focus(); else { st.q = ''; draw(); } };
@@ -260,13 +260,13 @@
       for (const m of list) {
         const d = day(m.at); if (d !== last) { h += '<div class="dday"><span>' + d + '</span></div>'; last = d; }
         const mine = m.by === me, rp = m.reply && data.msgs.find(x => x.id === m.reply);
-        let body = m.deleted ? '<i class="mut">Message unsent</i>' : m.kind === 'image' ? '<img class="dmimg" alt="Photo" data-media="' + esc(m.media) + '">' + (m.text ? '<div>' + IC.ui.fmt(m.text) + '</div>' : '') : m.kind === 'voice' ? IC.v46.vnote(m) : m.kind === 'sticker' ? '<img class="dmstk" alt="Sticker" src="img/px/cr-' + esc((m.meta || {}).sticker) + '.webp">' : IC.ui.fmt(m.text);
+        let body = m.deleted ? '<i class="mut">Message unsent</i>' : m.kind === 'image' ? '<img class="dmimg" alt="Photo" data-media="' + esc(m.media) + '">' + (m.text ? '<div>' + IC.ui.fmt(m.text) + '</div>' : '') : m.kind === 'video' ? '<video class="dmvid icv" controls playsinline preload="metadata" data-media="' + esc(m.media) + '"></video>' + (m.text ? '<div>' + IC.ui.fmt(m.text) + '</div>' : '') : m.kind === 'voice' ? IC.v46.vnote(m) : m.kind === 'sticker' ? '<img class="dmstk" alt="Sticker" src="img/px/cr-' + esc((m.meta || {}).sticker) + '.webp">' : IC.ui.fmt(m.text);
         const reacts = {}; (m.re || []).forEach(r => reacts[r.emoji] = (reacts[r.emoji] || 0) + 1);
         h += '<div class="msg dmsg' + (mine ? ' me' : '') + '" data-id="' + esc(m.id) + '">' + (mine ? '' : IC.ui.av(u)) + '<div class="bub' + (m.kind === 'sticker' ? ' stk' : '') + '">' + (rp ? '<div class="rq">' + esc((rp.by === me ? 'You' : u.name) + ': ' + (rp.deleted ? 'unsent' : rp.text || '[' + rp.kind + ']').slice(0, 80)) + '</div>' : '') + body + '<div class="who">' + hm(m.at) + (m.edited ? ' · edited' : '') + '</div></div>' + (Object.keys(reacts).length ? '<div class="rx">' + Object.entries(reacts).map(([e, n]) => e + (n > 1 ? n : '')).join(' ') + '</div>' : '') + '</div>';
         if (lastMine && m.id === lastMine.id && data.seen >= m.at) h += '<div class="seen xs mut">Seen ' + hm(data.seen) + '</div>';
       }
       ms.innerHTML = h || '<div class="mut sm" style="text-align:center;margin-top:20px">' + (st.q ? 'No matches.' : 'Say hi 👋') + '</div>';
-      ms.querySelectorAll('img[data-media]').forEach(async el => el.src = await X.mediaUrl(el.dataset.media)); IC.v46.wireNotes(ms);
+      ms.querySelectorAll('img[data-media], video[data-media]').forEach(async el => { if (el.src) return; const u = await X.mediaUrl(el.dataset.media); if (u) el.src = u + (el.tagName === 'VIDEO' && !/^blob:/.test(u) ? '#t=0.1' : ''); }); IC.v46.wireNotes(ms);
       ms.querySelectorAll('.dmimg').forEach(i => i.onclick = e => { e.stopPropagation(); ui.modal('<img alt="Photo" src="' + i.src + '" style="max-width:100%;border-radius:10px;margin-top:30px">'); });
       ms.querySelectorAll('.dmsg').forEach(b => b.onclick = () => actions(b.dataset.id));
       if (atBottom || force) ms.scrollTop = ms.scrollHeight;
@@ -291,7 +291,7 @@
       let lastT = 0; ci.oninput = () => { if (Date.now() - lastT > 3000) { lastT = Date.now(); X.mark(peer, true).catch(() => { }); } };
       const go = () => { const v = ci.value.trim(); if (!v) return; ci.value = ''; send({ text: v }); }; $('#cs').onclick = go; ci.onkeydown = e => { if (e.key === 'Enter') go(); };
       $('#dmst').onclick = () => { const t = $('#tray'); t.hidden = !t.hidden; if (!t.hidden) { t.innerHTML = '<div class="row wrap">' + ['😀', '😂', '😍', '😎', '🥳', '😢', '😡', '👍', '🙏', '🔥', '💯', '🎮', '✝️', '🇺🇸', '❤️', '🎉'].map(e => '<button class="btn g s" data-em="' + e + '">' + e + '</button>').join('') + '</div><div class="row wrap">' + STK.map(s => '<button class="stkb" data-stk="' + s + '" aria-label="Sticker ' + s + '"><img alt="" src="img/px/cr-' + s + '.webp"></button>').join('') + '</div>'; t.querySelectorAll('[data-em]').forEach(b => b.onclick = () => { ci.value += b.dataset.em; ci.focus(); }); t.querySelectorAll('[data-stk]').forEach(b => b.onclick = () => { t.hidden = true; send({ kind: 'sticker', meta: { sticker: b.dataset.stk } }); }); } };
-      $('#dmimg').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const r = await IC.photos.compress(f, 1600, .85); const p = await X.upload(peer, r.blob); await send({ kind: 'image', media: p, text: ci.value.trim() }); ci.value = ''; } catch (er) { ui.toast(er.message); } e.target.value = ''; };
+      $('#dmimg').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { if (/^video\//.test(f.type)) { if (IC.videoOk && !(await IC.videoOk(f))) { e.target.value = ''; return; } const pv = await X.upload(peer, f); await send({ kind: 'video', media: pv, text: ci.value.trim() }); ci.value = ''; e.target.value = ''; return; } const r = await IC.photos.compress(f, 1600, .85); const p = await X.upload(peer, r.blob); await send({ kind: 'image', media: p, text: ci.value.trim() }); ci.value = ''; } catch (er) { ui.toast(er.message); } e.target.value = ''; };
       $('#dmv').onclick = () => IC.v46 && IC.v46.voice(main, peer, send);
     }
     await draw(true); X.mark(peer, false).catch(() => { });
@@ -301,7 +301,7 @@
   async function dmList(main) {
     const me = meId(), th = await X.threads().catch(() => []), rd = JSON.parse(localStorage.getItem('ic.dmread.' + me) || '{}'), pins = load('pins', []);
     const arr = th.slice().sort((a, b) => (pins.includes(b.peer) - pins.includes(a.peer)) || b.last.at - a.last.at);
-    const reach = []; for (const m of IC.ui.members.filter(m => m.status === 'approved' && m.id !== me)) if (await IC.ext.canReach(m.id).catch(() => false)) reach.push(m);
+    const reach = []; for (const m of IC.ui.members.filter(m => m.status === 'approved' && m.id !== me)) if (await IC.ext.canMessage(m.id).catch(() => false)) reach.push(m);
     main.innerHTML = '<div class="view"><div class="row"><button class="btn g s" id="bk">Chat Room</button><span class="sp"></span></div><h1 style="margin-top:10px">Messages</h1><div class="sm mut">All connected. Private one-to-one chats with photos, voice notes, stickers, replies and reactions.</div>' +
       '<input type="search" id="dmf" placeholder="Search people and messages" aria-label="Search messages" style="margin:10px 0">' +
       (reach.length ? '<div class="dmquick">' + reach.map(m => '<button class="dmq" data-p="' + esc(m.id) + '">' + IC.ui.av(m) + '<span class="xs ell">' + esc(m.name) + '</span></button>').join('') + '</div>' : '') +

@@ -228,7 +228,7 @@
   const card1 = IC.town.card;
   IC.town.card = async function (id) {
     await card1(id); const md = document.querySelector('.ov .md'); if (!md || id === meId()) return;
-    const reach = await IC.ext.canReach(id).catch(() => false); if (!reach) return;
+    const reach = await IC.ext.canMessage(id).catch(() => false); if (!reach) return;
     const row = md.querySelector('#pcv') && md.querySelector('#pcv').parentNode; if (!row || row.querySelector('#pcm')) return;
     row.insertAdjacentHTML('afterbegin', '<button class="btn" id="pcm">Meet and talk</button>'); md.querySelector('#pcv').classList.add('g');
     md.querySelector('#pcm').onclick = () => { md.closest('.ov').querySelector('.x').click(); IC.dmPeer = id; IC.go('dm'); };

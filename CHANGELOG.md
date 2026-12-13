@@ -2,6 +2,16 @@
 
 Built on live main b56d51c (v050 applied). Status: **built, tested in demo mode, NOT pushed, NOT published, migrations NOT run.**
 
+## 0.5.2: open circle, first meetings, companion, videos, @mentions (on 4be86ba)
+- First meeting: removed every "not connected yet" gate. When two members haven't met, profiles and Town cards show a warm First meeting card with Say hello and an optional Befriend. Nothing blocks interaction.
+- Open DMs: any approved member can message any other, no friendship needed. You can start one from a profile (Message), a Town avatar card (new Message button) or the member list. Visibility rules are unchanged: room privacy, friends-of-friends and cover names still use can_reach/can_interact. The interaction RPCs (dm_send, dm_send2, dm_mark, friend_add, game_create, game_join) now use the new can_message().
+- Kindling companion: a small hatched pet rides at your avatar's shoulder, never overlapping it, in Town, rooms and the chat scene. The full-size pet stays on its own care screen, and turning follow off hides it.
+- Videos: inline players with poster frames that play on tap. Feed and wall videos autoplay muted while in view; turn this off with localStorage ic.v1.vauto.off. DMs can now send videos (new dms kind 'video'). Posts, Feed and Journal already took video. Limits: 50 MB and 90 s, enforced in the client and in the media bucket (file_size_limit 50 MB; image/video/audio MIME types).
+- @mentions: typing @ in any post, caption, comment or chat field opens a member picker. It searches handle and display name, best match first ("@leg" finds Legend). Tags link to profiles. Tagged members get a notification (new mentions table, RLS plus explicit GRANTs).
+- Migration: supabase/migrations/20261212160000_inner_circle_v052.sql. Run it after v051. It is safe to run twice and has NOT been applied.
+- Left: video on the profile photo wall and the main-wall display (the photo pipeline is image-only). No flags were needed. Karaoke: no Karaoke work existed, so none is included.
+- QA: 360 and 880 px demo smoke covering first-meeting card, Town Message button, a DM to a non-friend, the @ popup, a mention record and notification, companion overlap, DM and feed video. 0 page errors, no sideways scroll. Card tests: PASS 24, FAIL 0.
+
 ## G2 port 1: Drop-in Raid polish (on 9400e5c)
 New js/v051rd.js wraps the Saga Drop-in Raid on the shared polish engine (the same title/music/scene kit as Shardbound, Vanguard, Kindred Clash and Lantern Crawl). Raid logic, server calls (saga_raid_open, saga_hit, realtime) and saved data are untouched; no migration.
 - **Title screen** with original minor-key theme, Join/Rejoin, Quests and Rewards, How to Play and Settings (music, effects, mute, show-title toggle). Saved record (bosses felled, best damage, visits) in ic.v1.rd.rec, a new local key.

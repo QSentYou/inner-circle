@@ -56,7 +56,7 @@
   setInterval(function () { if (IC.ui.me) startPresence(); }, 1500);
   async function onlineRows() {
     var ms = (IC.ui.members || []).filter(function (m) { return m.status === 'approved'; }), out = [];
-    for (var i = 0; i < ms.length; i++) { var m = ms[i], s = stat(m.id), reach = m.id === meId() ? true : await IC.ext.canReach(m.id).catch(function () { return false; }); out.push({ m: m, s: s, reach: reach }); }
+    for (var i = 0; i < ms.length; i++) { var m = ms[i], s = stat(m.id), reach = m.id === meId() ? true : await IC.ext.canMessage(m.id).catch(function () { return false; }); out.push({ m: m, s: s, reach: reach }); }
     return out;
   }
   var row = function (r) { return '<div class="it tap orow" data-id="' + esc(r.m.id) + '"><span class="pdw">' + IC.ui.av(r.m) + '<i class="pdot ' + r.s + '"></i></span><div style="flex:1;min-width:0"><b class="ell">' + esc(r.m.id === meId() ? 'You' : r.m.name) + '</b><div class="xs mut">' + LBL[r.s] + (r.m.cover && r.m.id !== meId() ? ' · cover name' : '') + '</div></div>' + (r.reach && r.m.id !== meId() ? '<button class="btn g s" data-dm="' + esc(r.m.id) + '">Message</button>' : '') + '</div>'; };

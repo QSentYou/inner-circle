@@ -364,3 +364,15 @@ body[data-tier=desktop] .sv-btns{display:none}
 .rd-pol .raidstage.rd-shake{animation:rdSh .22s}@keyframes rdSh{25%{transform:translate(3px,-2px)}75%{transform:translate(-3px,2px)}}
 .rd-pol.rd-hold .raidstage,.rd-pol.rd-hold .rbtns{visibility:hidden}
 .rd-pol .rd-meta{margin-top:12px;display:grid;gap:8px}
+/* 0.5.2 first meeting, companion, video, mentions */
+.fm-card{display:flex;gap:12px;align-items:flex-start;margin-top:12px;background:linear-gradient(150deg,rgba(255,200,120,.14),rgba(255,140,180,.08));border:1px solid rgba(255,200,140,.35)}
+.fm-wave{font-size:30px;line-height:1;animation:fmWave 2.4s ease-in-out infinite;transform-origin:70% 80%}@keyframes fmWave{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(16deg)}20%,40%{transform:rotate(-8deg)}}
+.fm-body{flex:1;min-width:0}.fm-body b{color:#ffd9a0}.fm-acts{margin-top:8px;gap:6px}
+.pc-host{position:relative;overflow:visible!important}
+.pc-pet{position:absolute;left:calc(100% + 3px);bottom:46%;width:44%;max-width:30px;min-width:16px;height:auto;object-fit:contain;pointer-events:none;animation:pcBob 1.8s ease-in-out infinite;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45));z-index:2}
+@keyframes pcBob{50%{transform:translateY(-3px)}}
+video.icv{max-width:100%;max-height:min(70vh,520px);border-radius:12px;background:#000;display:block}
+.mn-pop{position:fixed;z-index:9000;background:#141a26;border:1px solid rgba(232,196,106,.45);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.5);padding:4px;max-height:260px;overflow:auto}
+.mn-it{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border:0;background:none;color:#eee;text-align:left;border-radius:8px;cursor:pointer}.mn-it.on,.mn-it:hover{background:rgba(232,196,106,.16)}
+.mn-it img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated}.mn-it span{display:flex;flex-direction:column;min-width:0}.mn-it small{color:#e8c46a}
+a.mn{color:#e8c46a;font-weight:700;text-decoration:none}
